@@ -1,6 +1,11 @@
 import type {
   BlacksoilComplianceStatus,
+  BlacksoilEvidenceItem,
+  BlacksoilIssueKind,
+  BlacksoilIssueStatus,
+  BlacksoilMeasureItem,
   BlacksoilPoint2D,
+  BlacksoilTimelineStep,
   EpochNotesMap,
   EpochSeriesMap,
 } from '@/db/schema/domains/m14';
@@ -25,21 +30,21 @@ export const EPOCH_META: Record<EpochKey, EpochMetaItem> = {
   '2024': {
     epoch: '2024',
     year: '2024 年',
-    tag: '基线期',
+    tag: '基线期影像',
     tagTone: 'base',
     summary: '原生黑土耕地连片完整，仅见原有乡道',
   },
   '2025': {
     epoch: '2025',
     year: '2025 年',
-    tag: '施工前',
+    tag: '施工前影像',
     tagTone: 'pre',
     summary: '原有道路与完整耕地',
   },
   '2026': {
     epoch: '2026',
     year: '2026 年',
-    tag: '施工期',
+    tag: '施工期影像',
     tagTone: 'active',
     summary: '道路沿线可见拓宽施工带',
   },
@@ -74,6 +79,44 @@ export const COMPLIANCE_STATUS_OPTIONS: readonly BlacksoilComplianceStatus[] = [
   '整改中',
 ];
 
+export const ISSUE_STATUS_OPTIONS: readonly BlacksoilIssueStatus[] = [
+  '待核查',
+  '待整改',
+  '整改中',
+  '待复核',
+  '已销项',
+];
+
+export interface BlacksoilIssueDTO {
+  id: string;
+  kind: BlacksoilIssueKind;
+  parcelId: string;
+  sectionId: string;
+  sectionName: string;
+  locationLabel: string;
+  title: string;
+  responsibleUnit: string;
+  status: BlacksoilIssueStatus;
+  isOverdue: boolean;
+  handleTag: string;
+  statMonth: string;
+  latestDate: string;
+  deadline: string;
+  reviewDate: string;
+  reviewCode: string;
+  reviewOpinion: string;
+  beforePhotoUrl: string;
+  beforePhotoCaption: string;
+  beforePhotoTime: string;
+  afterPhotoUrl: string;
+  afterPhotoCaption: string;
+  afterPhotoTime: string;
+  evidences: BlacksoilEvidenceItem[];
+  timeline: BlacksoilTimelineStep[];
+  sortOrder: number;
+  updatedAt: string;
+}
+
 export interface BlacksoilParcelDTO {
   id: string;
   name: string;
@@ -85,7 +128,12 @@ export interface BlacksoilParcelDTO {
   protectionLayer: string;
   grade: string;
   areaHa: number;
+  intersectAreaHa: number;
   relation: string;
+  responsibleUnit: string;
+  dataSource: string;
+  relatedDocs: string[];
+  measureProgress: BlacksoilMeasureItem[];
   topsoilStatus: string;
   topsoilThicknessCm: number;
   topsoilCompliant: boolean;
@@ -99,11 +147,13 @@ export interface BlacksoilParcelDTO {
   moistureSeries: EpochSeriesMap;
   epochNotes: EpochNotesMap;
   polygonPoints: BlacksoilPoint2D[];
+  intersectPolygon: BlacksoilPoint2D[];
   centerPoint: BlacksoilPoint2D;
   labelOffset: BlacksoilPoint2D;
   focusZoom: number;
   sortOrder: number;
   updatedAt: string;
+  linkedIssues?: BlacksoilIssueDTO[];
 }
 
 export interface BlacksoilParcelsResponse {
@@ -117,11 +167,69 @@ export interface BlacksoilParcelsResponse {
   parcels: BlacksoilParcelDTO[];
 }
 
-export interface LayerVisibilityState {
-  basemap: boolean;
-  protection: boolean;
-  corridor: boolean;
-  labels: boolean;
+export interface BlacksoilOverviewResponse {
+  filters: {
+    sectionId: string;
+    sectionLabel: string;
+    month: string;
+    unit: string;
+    scope: string;
+  };
+  kpis: {
+    parcelCount: number;
+    totalAreaHa: number;
+    intersectAreaHa: number;
+    confirmedCount: number;
+    closureRatePct: number;
+  };
+  areaDistribution: Array<{
+    id: string;
+    name: string;
+    areaHa: number;
+    intersectAreaHa: number;
+  }>;
+  closureStats: {
+    confirmedCount: number;
+    pendingRectify: number;
+    rectifying: number;
+    pendingReview: number;
+    closed: number;
+    clueCount: number;
+    overdueCount: number;
+  };
+  workload: {
+    stripDone: number;
+    stripPlan: number;
+    stripPct: number;
+    backfillDone: number;
+    backfillPlan: number;
+    backfillPct: number;
+    updatedLabel: string;
+  };
+  confirmedIssues: BlacksoilIssueDTO[];
+  overdueIssues: BlacksoilIssueDTO[];
+  units: string[];
+}
+
+export interface BlacksoilIssuesResponse {
+  kpis: {
+    clueCount: number;
+    pendingRectify: number;
+    rectifying: number;
+    pendingReview: number;
+    closed: number;
+    confirmedCount: number;
+  };
+  issues: BlacksoilIssueDTO[];
+  parcels: Array<{
+    id: string;
+    name: string;
+    sectionId: string;
+    sectionName: string;
+    areaHa: number;
+    intersectAreaHa: number;
+  }>;
+  units: string[];
 }
 
 export function computePolygonCenter(points: BlacksoilPoint2D[]): BlacksoilPoint2D {

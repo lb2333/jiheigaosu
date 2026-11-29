@@ -60,8 +60,8 @@ html, body {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding-right: 18px;
+  gap: 8px;
+  padding-right: 14px;
   height: 100%;
   flex-shrink: 0;
   cursor: pointer;
@@ -105,17 +105,17 @@ html, body {
 }
 
 .brand-title {
-  font-size: clamp(13.5px, 0.95vw, 15.5px);
+  font-size: clamp(12.5px, 0.88vw, 15px);
   font-weight: 700;
-  letter-spacing: 0.4px;
+  letter-spacing: 0.3px;
   color: #ffffff;
   text-shadow: 0 0 8px rgba(56, 189, 248, 0.28);
 }
 
 .brand-subtitle {
-  font-size: clamp(11px, 0.78vw, 13px);
+  font-size: clamp(10.5px, 0.74vw, 12.5px);
   font-weight: 500;
-  letter-spacing: 0.6px;
+  letter-spacing: 0.4px;
   color: #bfd6f2;
 }
 
@@ -123,7 +123,7 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: clamp(1px, 0.22vw, 6px);
+  gap: clamp(1px, 0.16vw, 4px);
   flex: 1;
   min-width: 0;
   overflow-x: auto;
@@ -134,14 +134,14 @@ html, body {
 
 .main-nav-item {
   position: relative;
-  padding: 0 clamp(4px, 0.36vw, 8px);
+  padding: 0 clamp(3px, 0.28vw, 6px);
   height: 54px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: clamp(12px, 0.78vw, 14px);
+  font-size: clamp(12.5px, 0.78vw, 15px);
   font-weight: 500;
-  color: #c8dcf4;
+  color: #cfe2f8;
   background: transparent;
   border: none;
   cursor: pointer;
@@ -158,7 +158,8 @@ html, body {
 .main-nav-item.active {
   color: #ffffff;
   font-weight: 700;
-  text-shadow: 0 0 8px rgba(56, 189, 248, 0.42);
+  background: linear-gradient(180deg, rgba(56, 189, 248, 0.06) 0%, rgba(14, 165, 233, 0.2) 100%);
+  text-shadow: 0 0 10px rgba(56, 189, 248, 0.55);
 }
 
 .main-nav-item.active::after {
@@ -167,10 +168,10 @@ html, body {
   left: 6px;
   right: 6px;
   bottom: 0;
-  height: 2.5px;
+  height: 3px;
   border-radius: 3px 3px 0 0;
   background: linear-gradient(90deg, #0ea5e9, #67e8f9, #0ea5e9);
-  box-shadow: 0 0 8px rgba(56, 189, 248, 0.55);
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
 }
 
 /* ==========================================================================
@@ -179,11 +180,11 @@ html, body {
 .sub-header {
   position: relative;
   z-index: var(--z-subnav);
-  height: 46px;
+  height: 42px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 clamp(14px, 1.6vw, 28px);
+  padding: 0 clamp(14px, 1.6vw, 24px);
   background: linear-gradient(180deg, rgba(6, 18, 38, 0.9) 0%, rgba(8, 22, 46, 0.82) 100%);
   border-bottom: 1px solid rgba(148, 197, 255, 0.16);
   backdrop-filter: blur(8px);
@@ -194,15 +195,15 @@ html, body {
 .sub-tabs {
   display: flex;
   align-items: center;
-  gap: clamp(4px, 0.65vw, 12px);
+  gap: clamp(4px, 0.55vw, 10px);
   flex-shrink: 0;
 }
 
 .sub-tab-divider {
   width: 1px;
-  height: 15px;
+  height: 14px;
   background: rgba(148, 197, 255, 0.34);
-  margin: 0 clamp(2px, 0.35vw, 8px);
+  margin: 0 clamp(2px, 0.3vw, 6px);
   flex-shrink: 0;
 }
 
@@ -215,12 +216,12 @@ html, body {
 
 .sub-tab-btn {
   position: relative;
-  padding: 5px clamp(14px, 1.35vw, 24px);
-  border-radius: 20px;
+  padding: 4px clamp(11px, 0.85vw, 15px);
+  border-radius: 16px;
   border: 1px solid transparent;
   background: transparent;
-  color: #d6e8ff;
-  font-size: clamp(13px, 0.88vw, 15px);
+  color: #bcd4f0;
+  font-size: clamp(11.5px, 0.68vw, 13px);
   font-weight: 500;
   cursor: pointer;
   transition: color 0.22s ease, background-color 0.22s ease, border-color 0.22s ease, transform 0.22s ease, opacity 0.22s ease, box-shadow 0.22s ease;
@@ -2540,8 +2541,9 @@ html, body {
 @media (max-width: 1520px) {
   .sub-header { padding: 0 14px; gap: 10px; }
   .sub-tabs { max-width: 46%; overflow-x: auto; scrollbar-width: none; }
+  .sub-header.no-section-pills .sub-tabs { max-width: none; flex: 1; }
   .sub-tabs::-webkit-scrollbar { display: none; }
-  .sub-tab-btn { padding: 4px 11px; font-size: 12.5px; }
+  .sub-tab-btn { padding: 3px 10px; font-size: 11.5px; }
   .section-filters { gap: 6px; justify-content: flex-start; }
   .section-pill { padding: 3px 10px; font-size: 12px; }
   .header-meta { gap: 8px; }

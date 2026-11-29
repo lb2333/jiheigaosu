@@ -77,7 +77,7 @@ export const MODULE_REGISTRY: ModuleDef[] = [
   },
   {
     id: 'pingan',
-    name: '平安工地',
+    name: '平百创建',
     mode: 'native',
     showInTopNav: true,
     subPages: [
@@ -182,12 +182,28 @@ export const MODULE_REGISTRY: ModuleDef[] = [
     ],
   },
   {
+    id: 'traffic',
+    name: '施工保通与交通组织',
+    mode: 'native',
+    showInTopNav: true,
+    subPages: [
+      { id: 'scheme', name: '保通方案与导改', cesiumMode: 'opaque' },
+      { id: 'monitor', name: '瓶颈运行监测', cesiumMode: 'opaque' },
+      { id: 'los', name: '服务水平研判', cesiumMode: 'opaque' },
+      { id: 'speed', name: '分段调速与诱导', cesiumMode: 'opaque' },
+      { id: 'patrol', name: '保通巡查与处置', cesiumMode: 'opaque' },
+      { id: 'feedback', name: '执行反馈与评估', cesiumMode: 'opaque' },
+    ],
+  },
+  {
     id: 'blacksoil',
     name: '黑土地保护',
     mode: 'native',
     showInTopNav: true,
     subPages: [
-      { id: 'compare', name: '遥感影像对比', cesiumMode: 'opaque' },
+      { id: 'overview', name: '保护总览', cesiumMode: 'opaque' },
+      { id: 'parcels', name: '地块与影像', cesiumMode: 'opaque' },
+      { id: 'inspection', name: '核查整改', cesiumMode: 'opaque' },
     ],
   },
   {

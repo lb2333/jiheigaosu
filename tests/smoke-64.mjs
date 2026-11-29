@@ -23,7 +23,8 @@ const ROUTES = [
   ['speed', 'traffic'], ['speed', 'algorithm'], ['speed', 'strategy'], ['speed', 'feedback'], ['speed', 'replay'],
   ['pingan', 'showcase'], ['pingan', 'topics'],
   ['publish', 'overview'], ['publish', 'templates'], ['publish', 'review'], ['publish', 'plans'], ['publish', 'receipts'],
-  ['blacksoil', 'compare'],
+  ['traffic', 'scheme'], ['traffic', 'monitor'], ['traffic', 'los'], ['traffic', 'speed'], ['traffic', 'patrol'], ['traffic', 'feedback'],
+  ['blacksoil', 'overview'], ['blacksoil', 'parcels'], ['blacksoil', 'inspection'],
   ['system', 'base'], ['system', 'rbac'], ['system', 'integration'], ['system', 'metrics'], ['system', 'content'], ['system', 'logs'],
   ['ai', 'exhibition'], ['ai', 'analysis'], ['ai', 'field'],
 ];
@@ -238,7 +239,7 @@ async function main() {
     const cesiumStatus = await cdp.evalJs('({ ready: Boolean(window.JIHEI_CESIUM?.ready), hasViewer: Boolean(window.viewer) })');
     console.log('[CESIUM]', cesiumStatus);
 
-    // Traverse all 64 routes via Next.js client-side navigation (<Link> clicks) to verify persistent Cesium + zero reloads
+    // Traverse all 72 routes via Next.js client-side navigation (<Link> clicks) to verify persistent Cesium + zero reloads
     let passed = 0;
     const failed = [];
     for (const [mod, sub] of ROUTES) {
@@ -296,6 +297,10 @@ async function main() {
       const homeRes = await fetch('/api/home/overview');
       const sysRes = await fetch('/api/system/users');
       const aiThreads = await fetch('/api/ai/threads');
+      const m14Overview = await fetch('/api/v1/m14/overview?sectionId=sec2');
+      const m14Issues = await fetch('/api/v1/m14/issues?sectionId=sec2');
+      const m17Schemes = await fetch('/api/v1/m17/schemes?sectionId=sec2');
+      const m17Patrols = await fetch('/api/v1/m17/patrols?sectionId=sec2');
       const createThreadRes = await fetch('/api/ai/threads', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -318,6 +323,8 @@ async function main() {
         homeOk: homeRes.ok,
         sysOk: sysRes.ok,
         threadsOk: aiThreads.ok,
+        m14Ok: m14Overview.ok && m14Issues.ok,
+        m17Ok: m17Schemes.ok && m17Patrols.ok,
         dbWriteOk: Boolean(created?.thread?.id) && delOk,
         chatOk: chatRes.ok && chatText.includes('text-delta')
       };
@@ -337,13 +344,13 @@ async function main() {
     const cmdkOk = Boolean(cmdkDiag?.open);
     console.log('[CMDK DIAG]', cmdkDiag);
 
-    console.log(`[SMOKE] 64-route traversal: ${passed} / ${ROUTES.length} passed | cmdkOk=${cmdkOk}`);
+    console.log(`[SMOKE] 72-route traversal: ${passed} / ${ROUTES.length} passed | cmdkOk=${cmdkOk}`);
 
-    if (failed.length || pageErrors.length || consoleErrors.length || !apiChecks.homeOk || !apiChecks.sysOk || !apiChecks.threadsOk || !apiChecks.dbWriteOk || !apiChecks.chatOk || !cmdkOk) {
+    if (failed.length || pageErrors.length || consoleErrors.length || !apiChecks.homeOk || !apiChecks.sysOk || !apiChecks.threadsOk || !apiChecks.m14Ok || !apiChecks.m17Ok || !apiChecks.dbWriteOk || !apiChecks.chatOk || !cmdkOk) {
       console.error({ failed, pageErrors, consoleErrors, apiChecks, cmdkOk });
       process.exitCode = 1;
     } else {
-      console.log('✅ Next.js 16 全栈 64/64 路由 + Better Auth + PostgreSQL + AI SDK + Nginx 巡检全部通过！');
+      console.log('✅ Next.js 16 全栈 72/72 路由 + Better Auth + PostgreSQL + AI SDK + Nginx 巡检全部通过！');
     }
   } finally {
     cdp?.close();

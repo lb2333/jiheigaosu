@@ -1,6 +1,6 @@
 # G1211吉黑高速明水至北安段工程建设项目综合管理平台 — Next.js 全栈架构交接规范（HANDOFF）
 
-> 本平台已由原生 HTML/JS 原型全面升级为 **Next.js 16 + React 19 + TypeScript + Tailwind CSS v4 + PostgreSQL 16 + Drizzle ORM + Better Auth RBAC + Vercel AI SDK + Nginx** 全栈生产架构，全量 **16 模块 / 64 页已 100% 完成原生 React 全栈迁移**（原 Strangler Fig 双轨兼容层 `LegacyModuleHost`、`public/legacy/`、`legacy-compat.css` 与 `legacy-data.ts` 已全面退役清理）。
+> 本平台已由原生 HTML/JS 原型全面升级为 **Next.js 16 + React 19 + TypeScript + Tailwind CSS v4 + PostgreSQL 16 + Drizzle ORM + Better Auth RBAC + Vercel AI SDK + Nginx** 全栈生产架构，全量 **17 模块 / 72 页已 100% 完成原生 React 全栈实现**（原 Strangler Fig 双轨兼容层 `LegacyModuleHost`、`public/legacy/`、`legacy-compat.css` 与 `legacy-data.ts` 已全面退役清理）。
 
 ---
 
@@ -17,7 +17,7 @@
   - `pnpm typecheck`：TypeScript 严格检查（`tsc --noEmit`）
   - `pnpm build`：生产构建（生成 `.next/standalone`）
   - `pnpm db:push` / `pnpm db:seed`：推送 Drizzle Schema 与初始化基础/演示数据
-  - `pnpm smoke:next`：无头浏览器全量 64 路由 + Auth + DB + AI + Cesium 巡检（`tests/smoke-64.mjs`）
+  - `pnpm smoke:next`：无头浏览器全量 72 路由 + Auth + DB + AI + Cesium 巡检（`tests/smoke-64.mjs`）
 
 ---
 
@@ -36,9 +36,9 @@
 
 1. **持久化 CesiumJS 底座**：`public/lib/cesium/`（11.21 MB 本地内核，已清理冗余 `index.js`/`index.cjs`）+ `src/lib/cesium/engine.ts` + `src/lib/cesium/highway-assets.ts` + `src/components/cesium/CesiumBackdrop.tsx` 挂载于 `src/app/(platform)/layout.tsx`，跨 64 个子路由不卸载 WebGL；`widgets.css` 与 `Cesium.js` 仅在进入 `interactive` / `dimmed` 路由时惰性加载，54 个 `opaque` 路由零三维首屏阻塞，并内置分辨率上限控制、投影脏检测与事件清理。
    - **三维公路/桥梁/互通与 4D BIM 模型资产**：`scripts/blender/generate_highway_models.py`（导出 `public/models/*.glb` 5 套轻量低模），沿 `ROUTE_COORDS` 装配 4 处互通立交 + 26 座主线新建桥（7 大 / 8 中 / 11 小，横跨主线）+ 贴地双向四车道 26m 路面；另 `scripts/blender/generate_bim_stage_models.py` 为「2.进度管理」4D BIM 模拟生成 `public/models/bim/*.glb`（4 个对象 × 4 道分工序模型，共 16 个 `.glb`，由 `ensureBim3DModels()` 在首次启用 BIM/模拟图层时惰性装配）。
-2. **全量原生路由与平台底座**：`src/app/(platform)/[module]/[subPage]/page.tsx` 通过 `src/components/shell/ModuleStageLoader.tsx` 对 `src/lib/modules/registry.ts` 中 16 个原生模块执行 `next/dynamic` 路由级动态拆包（`TopHeader` 悬停/聚焦预加载），`AiFloatingDrawer`、`GlobalModalHost`（结构化 `ModalBlock[]` 无 `dangerouslySetInnerHTML`）、路由状态页（`loading.tsx` / `error.tsx` / `not-found.tsx`）与全局壳层样式 `src/styles/platform-shell.css` 构成统一壳层；静态基础目录统一收敛至 `src/lib/modules/platform-data.ts`。
+2. **全量原生路由与平台底座**：`src/app/(platform)/[module]/[subPage]/page.tsx` 通过 `src/components/shell/ModuleStageLoader.tsx` 对 `src/lib/modules/registry.ts` 中 17 个原生模块执行 `next/dynamic` 路由级动态拆包（`TopHeader` 悬停/聚焦预加载），`AiFloatingDrawer`、`GlobalModalHost`（结构化 `ModalBlock[]` 无 `dangerouslySetInnerHTML`）、路由状态页（`loading.tsx` / `error.tsx` / `not-found.tsx`）与全局壳层样式 `src/styles/platform-shell.css` 构成统一壳层；静态基础目录统一收敛至 `src/lib/modules/platform-data.ts`。
 3. **共享 UI 组件库**：`src/components/ui/`（`GlassPanel`、`KpiCard`、`StatusBadge`、`DataTable`、`SplitImageCompare`、`SparklineDonut`、`DonutSvg`）。
-4. **模块总表（`src/lib/modules/registry.ts` — 16 模块 / 64 页 100% 原生全栈）**：
+4. **模块总表（`src/lib/modules/registry.ts` — 17 模块 / 72 页 100% 原生全栈）**：
 
 | 状态 | 模块 | 路由前缀 | 子页数 | 后端 API & Schema / 说明 |
 |---|---|---|---|---|
@@ -53,9 +53,10 @@
 | ✅ 原生全栈 | `9. 无人机巡检` | `/uav/*` | 6 页 | `src/modules/m09_uav/` + `/api/v1/m09/*` (`overview`, `tasks`, `routes`, `live`, `hazards`, `reports`) + `src/db/schema/domains/m09.ts`（含 Cesium 机巢/航线实体追踪及确认隐患推送 `m04`） |
 | ✅ 原生全栈 | `10. 视频监控` | `/video/*` | 4 页 | `src/modules/m10_video/` + `/api/v1/m10/*` (`cameras`, `patrol-groups`, `playback`, `airground`) + `src/db/schema/domains/m10.ts` |
 | ✅ 原生全栈 | `11. 智慧提速` | `/speed/*` | 5 页 | `src/modules/m11_speed/` + `/api/v1/m11/*` (`overview`, `algorithm`, `strategies`, `strategies/[segId]/audit`, `feedback`, `feedback/[batchId]/retry`, `replays`) + `src/db/schema/domains/m11.ts`（含 `traffic`/`replay` 交互式 Cesium 示范路段实体追踪） |
-| ✅ 原生全栈 | `12. 平安工地` | `/pingan/*` | 2 页 | `src/modules/m12_pingan/` + `/api/v1/m12/*` (`showcase`, `topics`, `topics/[id]`) + `src/db/schema/domains/m12.ts` |
+| ✅ 原生全栈 | `12. 平百创建` | `/pingan/*` | 2 页 | `src/modules/m12_pingan/` + `/api/v1/m12/*` (`showcase`, `topics`, `topics/[id]`) + `src/db/schema/domains/m12.ts` |
 | ✅ 原生全栈 | `13. 信息发布` | `/publish/*` | 5 页 | `src/modules/m13_publish/` + `/api/v1/m13/*` (`overview`, `templates`, `templates/[id]`, `orders`, `orders/[id]/action`, `plans`, `plans/[id]`, `receipts`, `receipts/action`) + `src/db/schema/domains/m13.ts` |
-| ✅ 原生全栈 | `14. 黑土地保护` | `/blacksoil/*` | 1 页 | `src/modules/m14_blacksoil/` + `/api/v1/m14/*` (`parcels`, `parcels/[id]`) + `src/db/schema/domains/m14.ts`（复用共享 `SplitImageCompare` 卷帘影像对比与矢量叠加） |
+| ✅ 原生全栈 | `17. 施工保通与交通组织` | `/traffic/*` | 6 页 | `src/modules/m17_traffic/` + `/api/v1/m17/*` (`schemes`, `schemes/[id]`, `monitor`, `los`, `strategies`, `strategies/[id]`, `patrols`, `patrols/[id]`) + `src/db/schema/domains/m17.ts`（保通导改/瓶颈监测/服务水平/分段调速/保通巡查/执行评估） |
+| ✅ 原生全栈 | `14. 黑土地保护` | `/blacksoil/*` | 3 页 | `src/modules/m14_blacksoil/` + `/api/v1/m14/*` (`overview`, `parcels`, `parcels/[id]`, `issues`, `issues/[id]`) + `src/db/schema/domains/m14.ts`（保护总览 + `SplitImageCompare` 卷帘影像与相交矢量对比 + 核查整改闭环） |
 | ✅ 原生全栈 | `15. 系统管理` | `/system/*` | 6 页 | `src/modules/m15-system/` + Better Auth RBAC + PostgreSQL 审计日志 |
 | ✅ 原生全栈 | `16. AI助手` | `/ai/*` | 3 页 | `src/modules/m16-ai/` + AI SDK 流式对话/查库工具/会话落库 |
 
@@ -98,4 +99,4 @@
   - `src/components/shell/TopHeader.tsx`、`SubNavBar.tsx`、`AiFloatingDrawer.tsx`：精简用户胶囊释放顶栏空间使「黑土地保护」完整显示；移除右下角冗余水印胶囊并微缩 AI 浮球。
   - `src/modules/m01-home/components/OverviewSubPage.tsx` 与 `src/lib/cesium/engine.ts`：「管理概览」移除重复图标并按完成度分三档着色（青绿/天蓝/柔琥珀），视频顶部胶囊改为单行不折行，底部图层栏拉开关态文字对比度；全局 `color-scheme: dark` 与悬浮 HUD 侧栏隐藏原生滚动条消除白色滚动条；Cesium 高速两侧路线升级为正反双向 `JiheiFlowLine` 小箭头（`›`/`‹`）流动传输动态特效（移除静态发光边线与呆板箭头，并收细中心光带），按相机高度（`26 km → 5.5 km`）平滑三次渐变隐藏路线与工区色带，确保放大查看三维路面与桥梁模型时画面清爽；POI 地面波纹半径缩小约 30% 且隐藏同坐标重复桥梁静态标签。
   - `src/modules/m01-home/components/RoamingSubPage.tsx`、`src/lib/modules/platform-data.ts` 与 `src/lib/cesium/engine.ts`：「数字漫游」站点由 5 站扩充为覆盖全线 6 个工区的 **14 个沿线站点**（含明水枢纽、通达、拜泉、建华 4 处互通立交 + 乌裕尔河、桥梁示例A、三工区跨河、通肯河、拜泉西、五工区跨沟、建华跨线 7 座主线大桥 + 明水服务区 + 梁场/拌合站），并同步下调「实景漫游」与「设计模型预览」视角高度至贴近三维路面与互通/桥梁模型（俯瞰 `760~1120 m`、沿线 `480~680 m`、设计模型预览再拉近至 `0.84×`，自动采样真实地形高程），左栏时间轴支持无滚动条顺滑滚动与分类标签，底部控制栏升级为 14 站紧凑进度轨与悬停站点提示。
-- **终验基线（2026-11-28）**：`pnpm typecheck` 0 报错；`pnpm build` 通过且 standalone 无 `.env.local`；`pnpm smoke:next` 通过 `127.0.0.1:8088`（Nginx -> `127.0.0.1:3000`）验证 **64 / 64 路由全部通过**、Cesium `ready: true`、Auth/PostgreSQL 读写与 AI 流式接口及 `Ctrl+K` 均正常。
+- **终验基线（2026-11-29）**：`14.黑土地保护` 升级为 3 页全栈闭环（保护总览 / 地块与影像 / 核查整改）并新增 `17.施工保通与交通组织` 6 页全栈模块（`src/db/schema/domains/m17.ts` 5 表 + `/api/v1/m17/*` + 4 张本地实景图片资产）；`pnpm typecheck` 0 报错；`pnpm build` 通过且 standalone 无 `.env.local`；`pnpm smoke:next` 通过 `127.0.0.1:3000` 验证 **72 / 72 路由全部通过**、Cesium `ready: true`、Auth/PostgreSQL 读写与 `m14`/`m17` 接口及 AI 流式接口与 `Ctrl+K` 均正常，1440px 顶栏 15 项与二级子菜单均单行零溢出。

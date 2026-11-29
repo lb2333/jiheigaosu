@@ -81,6 +81,10 @@ const MODULE_COMPONENTS: Record<string, ComponentType<{ subPageId: string }>> = 
     ssr: false,
     loading: loadingFallback,
   }),
+  traffic: dynamic(() => import('@/modules/m17_traffic/TrafficModule').then((m) => m.TrafficModule), {
+    ssr: false,
+    loading: loadingFallback,
+  }),
   blacksoil: dynamic(() => import('@/modules/m14_blacksoil/BlacksoilModule').then((m) => m.BlacksoilModule), {
     ssr: false,
     loading: loadingFallback,
@@ -143,6 +147,9 @@ export function preloadModule(moduleId: string): void {
       break;
     case 'publish':
       void import('@/modules/m13_publish/PublishModule');
+      break;
+    case 'traffic':
+      void import('@/modules/m17_traffic/TrafficModule');
       break;
     case 'blacksoil':
       void import('@/modules/m14_blacksoil/BlacksoilModule');

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Search } from 'lucide-react';
-import { getAllPageCatalog } from '@/lib/modules/registry';
+import { getAllPageCatalog, MODULE_REGISTRY } from '@/lib/modules/registry';
 import { STATIC_POI_OBJECTS, STATIC_WORK_SECTIONS } from '@/lib/modules/platform-data';
 import { usePlatformStore } from '@/lib/store/platform-store';
 import { getGlobalCesiumEngine } from '@/lib/cesium/engine';
@@ -124,6 +124,12 @@ export function CommandPalette() {
     return [...pages, ...sections, ...pois, ...actions];
   }, [activeSectionId, resetDemoState, router, setSelectedPoiId, showToast, toggleSectionId]);
 
+  const moduleCount = MODULE_REGISTRY.length;
+  const pageCount = useMemo(
+    () => MODULE_REGISTRY.reduce((sum, m) => sum + m.subPages.length, 0),
+    []
+  );
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return q ? allItems.filter((it) => it.keywords.includes(q)) : allItems.slice(0, 18);
@@ -173,7 +179,7 @@ export function CommandPalette() {
                 }
               }
             }}
-            placeholder="搜索 16 大模块 / 64 个页面、工区或快捷操作（如：梁场、无人机、黑土地、二工区）..."
+            placeholder={`搜索 ${moduleCount} 大模块 / ${pageCount} 个页面、工区或快捷操作（如：梁场、保通、黑土地、二工区）...`}
           />
           <span className="cmdk-kbd">ESC</span>
         </div>
@@ -203,7 +209,7 @@ export function CommandPalette() {
         </div>
 
         <div className="cmdk-footer">
-          <span>↑↓ 选择 · Enter 直达 · 支持 16 模块 64 页毫秒检索</span>
+          <span>↑↓ 选择 · Enter 直达 · 支持 {moduleCount} 模块 {pageCount} 页毫秒检索</span>
           <span id="cmdkCountText">
             {query.trim() ? `匹配 ${filtered.length} 项` : `推荐 ${filtered.length} / 全量 ${allItems.length} 项`}
           </span>

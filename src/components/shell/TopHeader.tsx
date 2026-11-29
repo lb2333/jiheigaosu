@@ -87,7 +87,7 @@ export function TopHeader({
         <div className="ml-auto flex items-center gap-1.5 shrink-0">
           <span
             title={userRole ? `${userName} [${userRole}]` : userName}
-            className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] bg-slate-950/70 border border-sky-300/25 text-sky-100 whitespace-nowrap"
+            className="hidden min-[1660px]:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] bg-slate-950/70 border border-sky-300/25 text-sky-100 whitespace-nowrap"
           >
             <UserCheck size={12} className="text-sky-300 shrink-0" />
             <span>{userName.replace(/\s*[（(][^）)]*[）)]\s*/g, '').trim() || userName}</span>

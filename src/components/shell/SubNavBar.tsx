@@ -81,8 +81,11 @@ export function SubNavBar() {
     ]);
   }
 
+  const totalPagesCount = MODULE_REGISTRY.reduce((sum, m) => sum + m.subPages.length, 0);
+  const showSectionPills = mod.id !== 'traffic';
+
   return (
-    <div className="sub-header">
+    <div className={`sub-header ${showSectionPills ? '' : 'no-section-pills'}`}>
       <div className="sub-tabs" id="subTabs">
         {mod.subPages.map((p, idx) => {
           const isActive = p.id === currentSubId;
@@ -102,21 +105,25 @@ export function SubNavBar() {
         })}
       </div>
 
-      <span className="sub-group-divider" />
+      {showSectionPills ? (
+        <>
+          <span className="sub-group-divider" />
 
-      <div className="section-filters" id="sectionFilters">
-        {STATIC_WORK_SECTIONS.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            className={`section-pill ${activeSectionId === s.id ? 'active' : ''}`}
-            data-sec={s.id}
-            onClick={() => handleSectionClick(s.id)}
-          >
-            {s.name}
-          </button>
-        ))}
-      </div>
+          <div className="section-filters" id="sectionFilters">
+            {STATIC_WORK_SECTIONS.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                className={`section-pill ${activeSectionId === s.id ? 'active' : ''}`}
+                data-sec={s.id}
+                onClick={() => handleSectionClick(s.id)}
+              >
+                {s.name}
+              </button>
+            ))}
+          </div>
+        </>
+      ) : null}
 
       <span className="sub-group-divider" />
 
@@ -125,7 +132,7 @@ export function SubNavBar() {
           type="button"
           className="cmdk-trigger-btn"
           id="cmdkTriggerBtn"
-          title="快捷搜索与直达全平台64页 (Ctrl+K)"
+          title={`快捷搜索与直达全平台${totalPagesCount}页 (Ctrl+K)`}
           onClick={() => setCmdkOpen(true)}
         >
           <Search size={13} />

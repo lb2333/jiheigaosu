@@ -1,0 +1,10 @@
+# graphify 分析范围：仅项目自身源码与文档
+# 排除第三方 Cesium 供应商内核、纹理图片、glb 模型等静态资产
+public/
+# 已退役的原生 HTML 旧原型存档
+legacy-archive/
+# 构建产物与打包文件
+dist-release/
+.next/
+jihei-app.tar.gz
+*.tsbuildinfo
