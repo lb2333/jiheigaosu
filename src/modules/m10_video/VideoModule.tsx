@@ -7,6 +7,7 @@ import { DirectorySubPage } from './components/DirectorySubPage';
 import { PatrolSubPage } from './components/PatrolSubPage';
 import { PlaybackSubPage } from './components/PlaybackSubPage';
 import { AirGroundSubPage } from './components/AirGroundSubPage';
+import { AiAnalysisSubPage } from './components/AiAnalysisSubPage';
 import './m10.css';
 
 interface VideoNavBridge {
@@ -88,6 +89,8 @@ export function VideoModule({ subPageId }: { subPageId: string }) {
           onJumpSafety={() => router.push('/safety/overview')}
           showToast={showToast}
         />
+      ) : subPageId === 'ai_analysis' ? (
+        <AiAnalysisSubPage activeSectionId={activeSectionId} showToast={showToast} />
       ) : (
         <DirectorySubPage
           activeSectionId={activeSectionId}

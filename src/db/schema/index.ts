@@ -15,3 +15,4 @@ export * from './domains/m12';
 export * from './domains/m13';
 export * from './domains/m14';
 export * from './domains/m17';
+export * from './domains/m18';

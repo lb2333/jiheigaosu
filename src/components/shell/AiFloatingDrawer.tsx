@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { X } from 'lucide-react';
 import { usePlatformStore } from '@/lib/store/platform-store';
 
@@ -25,6 +25,7 @@ function preloadDrawerBody() {
 }
 
 export function AiFloatingDrawer() {
+  const pathname = usePathname();
   const router = useRouter();
   const aiDrawerOpen = usePlatformStore((s) => s.aiDrawerOpen);
   const setAiDrawerOpen = usePlatformStore((s) => s.setAiDrawerOpen);
@@ -35,6 +36,10 @@ export function AiFloatingDrawer() {
       setHasOpened(true);
     }
   }, [aiDrawerOpen]);
+
+  if (pathname?.startsWith('/ai')) {
+    return null;
+  }
 
   return (
     <>

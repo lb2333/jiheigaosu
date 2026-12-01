@@ -42,23 +42,24 @@
 
 | 状态 | 模块 | 路由前缀 | 子页数 | 后端 API & Schema / 说明 |
 |---|---|---|---|---|
-| ✅ 原生全栈 | `1. 综合首页` | `/home/*` | 4 页 | `src/modules/m01-home/` + `/api/home/overview` |
+| ✅ 原生全栈 | `1. 综合首页` | `/home/*` | 4 页 | `src/modules/m01-home/` + `/api/home/overview`（含环境监测点叠加/浮窗/不利天气提醒、专题展示集成第7项「平安百年品质工程」全宽项目展示与专题管理） |
 | ✅ 原生全栈 | `2. 进度管理` | `/progress/*` | 5 页 | `src/modules/m02_progress/` + `/api/v1/m02/*` (`overview`, `reports`, `plan`, `bim`) + `src/db/schema/domains/m02.ts`（含 Cesium BIM 实体追踪） |
-| ✅ 原生全栈 | `3. 质量管理` | `/quality/*` | 6 页 | `src/modules/m03_quality/` + `/api/v1/m03/*` (`overview`, `lab`, `mixing`, `pavement`, `beam-yard`, `issues`) + `src/db/schema/domains/m03.ts` |
-| ✅ 原生全栈 | `4. 安全管理` | `/safety/*` | 5 页 | `src/modules/m04_safety/` + `/api/v1/m04/*` (`overview`, `risks`, `ai-alerts`, `hazards`) + `src/db/schema/domains/m04.ts`（含 Cesium 12 处风险点追踪） |
+| ✅ 原生全栈 | `3. 质量管理` | `/quality/*` | 8 页 | `src/modules/m03_quality/` + `/api/v1/m03/*` (`overview`, `beam-yard`, `mixing`, `pavement`, `lab`, `spectrum`, `issues`, `trace`) + `src/db/schema/domains/m03.ts`（新增沥青光谱检测与质量追溯，拌合站支持沥青/水泥混凝土/水稳分类筛选） |
+| ✅ 原生全栈 | `4. 安全管理` | `/safety/*` | 5 页 | `src/modules/m04_safety/` + `/api/v1/m04/*` (`overview`, `risks`, `ai-alerts`, `hazards`) + `src/db/schema/domains/m04.ts`（安全总览新增「不利天气影响」与最新办理动态联动） |
+| ✅ 原生全栈 | `18. 环境监测` | `/environment/*` | 3 页 | `src/modules/m18_environment/` + `/api/v1/m18/*` (`stations`, `warnings`, `inspections`) + `src/db/schema/domains/m18.ts`（取代顶栏原平百创建：沿线环境监测嵌入真实交互式 Cesium 实景底座 / 灾害天气预警 / 核查整改闭环） |
 | ✅ 原生全栈 | `5. 人员管理` | `/staff/*` | 2 页 | `src/modules/m05_staff/` + `/api/v1/m05/*` (`org`, `staff/[id]`, `attendance`, `roles/[code]`, `anomalies/[id]`) + `src/db/schema/domains/m05.ts`（含 Cesium 组织驻地标注追踪） |
 | ✅ 原生全栈 | `6. 机械管理` | `/machine/*` | 2 页 | `src/modules/m06_machine/` + `/api/v1/m06/*` (`equipment`, `equipment/[code]`, `key-archives`, `key-archives/[code]`, `patrols`, `reminder-config`) + `src/db/schema/domains/m06.ts`（含 Cesium 机械点位追踪） |
 | ✅ 原生全栈 | `7. 全周期备料管理` | `/material/*` | 4 页 | `src/modules/m07_material/` + `/api/v1/m07/*` (`overview`, `reports`, `reports/[code]`, `yard`, `batches`, `batches/[batchId]`) + `src/db/schema/domains/m07.ts`（含 Cesium 料场点位追踪） |
 | ✅ 原生全栈 | `8. 计量管理` | `/measure/*` | 4 页 | `src/modules/m08_measure/` + `/api/v1/m08/*` (`overview`, `sections`, `physical-compare`, `records`) + `src/db/schema/domains/m08.ts` |
 | ✅ 原生全栈 | `9. 无人机巡检` | `/uav/*` | 6 页 | `src/modules/m09_uav/` + `/api/v1/m09/*` (`overview`, `tasks`, `routes`, `live`, `hazards`, `reports`) + `src/db/schema/domains/m09.ts`（含 Cesium 机巢/航线实体追踪及确认隐患推送 `m04`） |
-| ✅ 原生全栈 | `10. 视频监控` | `/video/*` | 4 页 | `src/modules/m10_video/` + `/api/v1/m10/*` (`cameras`, `patrol-groups`, `playback`, `airground`) + `src/db/schema/domains/m10.ts` |
+| ✅ 原生全栈 | `10. 视频监控` | `/video/*` | 5 页 | `src/modules/m10_video/` + `/api/v1/m10/*` (`cameras`, `patrol-groups`, `playback`, `airground`, `ai-analysis`) + `src/db/schema/domains/m10.ts` |
 | ✅ 原生全栈 | `11. 智慧提速` | `/speed/*` | 5 页 | `src/modules/m11_speed/` + `/api/v1/m11/*` (`overview`, `algorithm`, `strategies`, `strategies/[segId]/audit`, `feedback`, `feedback/[batchId]/retry`, `replays`) + `src/db/schema/domains/m11.ts`（含 `traffic`/`replay` 交互式 Cesium 示范路段实体追踪） |
-| ✅ 原生全栈 | `12. 平百创建` | `/pingan/*` | 2 页 | `src/modules/m12_pingan/` + `/api/v1/m12/*` (`showcase`, `topics`, `topics/[id]`) + `src/db/schema/domains/m12.ts` |
+| ✅ 专题合并 | `12. 平安百年品质工程` | `/home/showcase` | 2 Tab | `src/modules/m12_pingan/` 保留 `/pingan/*` 兼容性与 `/api/v1/m12/*`，顶栏已归入「综合首页 → 专题展示」第 7 个专题（全宽项目展示/专题管理，隐藏右侧演示控制列） |
 | ✅ 原生全栈 | `13. 信息发布` | `/publish/*` | 5 页 | `src/modules/m13_publish/` + `/api/v1/m13/*` (`overview`, `templates`, `templates/[id]`, `orders`, `orders/[id]/action`, `plans`, `plans/[id]`, `receipts`, `receipts/action`) + `src/db/schema/domains/m13.ts` |
-| ✅ 原生全栈 | `17. 施工保通与交通组织` | `/traffic/*` | 6 页 | `src/modules/m17_traffic/` + `/api/v1/m17/*` (`schemes`, `schemes/[id]`, `monitor`, `los`, `strategies`, `strategies/[id]`, `patrols`, `patrols/[id]`) + `src/db/schema/domains/m17.ts`（保通导改/瓶颈监测/服务水平/分段调速/保通巡查/执行评估） |
+| ✅ 原生全栈 | `17. 施工保通管理` | `/traffic/*` | 6 页 | `src/modules/m17_traffic/` + `/api/v1/m17/*` (`schemes`, `schemes/[id]`, `monitor`, `los`, `strategies`, `strategies/[id]`, `patrols`, `patrols/[id]`) + `src/db/schema/domains/m17.ts`（保通导改/瓶颈监测/服务水平/分段调速/保通巡查/执行评估） |
 | ✅ 原生全栈 | `14. 黑土地保护` | `/blacksoil/*` | 3 页 | `src/modules/m14_blacksoil/` + `/api/v1/m14/*` (`overview`, `parcels`, `parcels/[id]`, `issues`, `issues/[id]`) + `src/db/schema/domains/m14.ts`（保护总览 + `SplitImageCompare` 卷帘影像与相交矢量对比 + 核查整改闭环） |
 | ✅ 原生全栈 | `15. 系统管理` | `/system/*` | 6 页 | `src/modules/m15-system/` + Better Auth RBAC + PostgreSQL 审计日志 |
-| ✅ 原生全栈 | `16. AI助手` | `/ai/*` | 3 页 | `src/modules/m16-ai/` + AI SDK 流式对话/查库工具/会话落库 |
+| ✅ 原生全栈 | `16. AI助手` | `/ai/*` | 3 页 | `src/modules/m16-ai/` + AI SDK v7 `ToolLoopAgent` / 多模型故障转移（`qwen4-max` / `deepseek-v4.1-flash-1017` / `qwen3.8-flash` / 本地全业务引擎）/ 14 域工具与人工确认门禁 |
 
 ---
 
@@ -99,4 +100,9 @@
   - `src/components/shell/TopHeader.tsx`、`SubNavBar.tsx`、`AiFloatingDrawer.tsx`：精简用户胶囊释放顶栏空间使「黑土地保护」完整显示；移除右下角冗余水印胶囊并微缩 AI 浮球。
   - `src/modules/m01-home/components/OverviewSubPage.tsx` 与 `src/lib/cesium/engine.ts`：「管理概览」移除重复图标并按完成度分三档着色（青绿/天蓝/柔琥珀），视频顶部胶囊改为单行不折行，底部图层栏拉开关态文字对比度；全局 `color-scheme: dark` 与悬浮 HUD 侧栏隐藏原生滚动条消除白色滚动条；Cesium 高速两侧路线升级为正反双向 `JiheiFlowLine` 小箭头（`›`/`‹`）流动传输动态特效（移除静态发光边线与呆板箭头，并收细中心光带），按相机高度（`26 km → 5.5 km`）平滑三次渐变隐藏路线与工区色带，确保放大查看三维路面与桥梁模型时画面清爽；POI 地面波纹半径缩小约 30% 且隐藏同坐标重复桥梁静态标签。
   - `src/modules/m01-home/components/RoamingSubPage.tsx`、`src/lib/modules/platform-data.ts` 与 `src/lib/cesium/engine.ts`：「数字漫游」站点由 5 站扩充为覆盖全线 6 个工区的 **14 个沿线站点**（含明水枢纽、通达、拜泉、建华 4 处互通立交 + 乌裕尔河、桥梁示例A、三工区跨河、通肯河、拜泉西、五工区跨沟、建华跨线 7 座主线大桥 + 明水服务区 + 梁场/拌合站），并同步下调「实景漫游」与「设计模型预览」视角高度至贴近三维路面与互通/桥梁模型（俯瞰 `760~1120 m`、沿线 `480~680 m`、设计模型预览再拉近至 `0.84×`，自动采样真实地形高程），左栏时间轴支持无滚动条顺滑滚动与分类标签，底部控制栏升级为 14 站紧凑进度轨与悬停站点提示。
-- **终验基线（2026-11-29）**：`14.黑土地保护` 升级为 3 页全栈闭环（保护总览 / 地块与影像 / 核查整改）并新增 `17.施工保通与交通组织` 6 页全栈模块（`src/db/schema/domains/m17.ts` 5 表 + `/api/v1/m17/*` + 4 张本地实景图片资产）；`pnpm typecheck` 0 报错；`pnpm build` 通过且 standalone 无 `.env.local`；`pnpm smoke:next` 通过 `127.0.0.1:3000` 验证 **72 / 72 路由全部通过**、Cesium `ready: true`、Auth/PostgreSQL 读写与 `m14`/`m17` 接口及 AI 流式接口与 `Ctrl+K` 均正常，1440px 顶栏 15 项与二级子菜单均单行零溢出。
+- **终验基线（2026-11-30 · V2/环境监测模块调整版）**：按《系统界面示意图-修改》完成顶栏替换（`平百创建` 合并至「综合首页 → 专题展示」，顶栏第 5 项调整为 `环境监测` 3 页全栈闭环 `src/modules/m18_environment/` + `m18.ts` 3 表 + `/api/v1/m18/*`）、首页总览环境测点叠加与不利天气提醒、专题展示第 7 专题全宽模式、安全总览「不利天气影响」面板，以及 V2 同步升级（`m03` 8 页新增沥青光谱/质量追溯、`m09` 飞前与设备清单快捷入口、`m10` 新增智能判读、`m17` 更名为「施工保通管理」）。`pnpm typecheck` 0 报错、`pnpm db:push && pnpm db:seed` 通过、`pnpm build`（standalone 79/79 静态与动态路由）通过、`pnpm smoke:next` 验证 **76 / 76 顶栏子路由全部通过** 且 `/api/v1/m18/*`、`/api/v1/m03/spectrum`、`/api/v1/m03/trace`、`/api/v1/m10/ai-analysis` 与 `Ctrl+K` 均正常。
+- **AI 助手全链路升级（2026-12-01 · 表 17 功能对齐 & 多模型容灾版）**：
+  - **路由安全与多模型底座**：新增 `src/lib/ai/route-catalog.ts` 基于 `MODULE_REGISTRY` 校验全量 72+ 合法路由并映射中文别名（根治 `/blacksoil/compare` 404，映射至 `/blacksoil/parcels`）；升级 `src/lib/ai/provider.ts` 与 `/api/ai/provider-info` 支持 **`qwen4-max`**、**`deepseek-v4.1-flash-1017`**、**`qwen3.8-flash`** 与 **`local-db`** 四引擎切换及主备自动故障转移；修复 `/api/ai/threads` N+1 查询并支持 `PATCH`；`AiFloatingDrawer` 在 `/ai/*` 路由隐藏重复浮球。
+  - **AI SDK v7 `ToolLoopAgent` 与全业务工具矩阵**：新增 `src/lib/ai/agent.ts`、`src/lib/ai/tools/*` 与 `src/lib/ai/local-engine.ts`，完整覆盖表 17 六大核心能力——① 14 业务域自然语言检索与安全跳转；② 跨模块 6 维对象全景穿透（进度/质量/安全/计量/备料/环境）；③ 6 类智能预警聚合与原因/责任定位；④ **梁场、质量、进度、备料**四大专项深度诊断（好在哪/差在哪/原因/建议）；⑤ 展厅 4 幕汇报讲解词编排与 Cesium 三维视角联动；⑥ 分步业务办理引导与重点待办推送。
+  - **可信可控底线与前端工作台升级**：全工具统一附带 `_evidence` 数据溯源角标与“未接入如实说明”约束；涉及无人机、情报板、限速策略、监控抓拍与重点待办写入强制启用 `toolApproval: 'user-approval'` + `experimental_toolApprovalSecret` 及 `/api/ai/device-confirm`（RBAC `viewer` 403 拦截、授权确认后写入 `audit_logs`）；新增 `src/lib/ai/quick-prompts.ts` 覆盖展厅讲解（6 条）、管理研判（8 条）、一线办理（8 条）与悬浮抽屉（8 枚芯片）全场景快捷指令；前端新建 `ModelSelector.tsx`、`VoiceControlBar.tsx`（浏览器原生 Web Speech API 语音多轮提问与 TTS 播报，零外部 CDN）、`AiMessageRenderer.tsx`（6 类结构化业务卡片与确认门禁卡，淘汰原始 JSON 渲染）及三场景差异化 `AiRightSidebar.tsx` 并同步升级 `AiFloatingDrawerBody.tsx`。
+  - **验收结果**：`pnpm typecheck` 0 报错、`pnpm build`（80/80 路由）通过、`pnpm smoke:next` 76/76 全量巡检通过、`node tests/verify-ai-upgrade.mjs` 验证 4 模型切换、0 处 404、6 大功能与四大专项查库、人工确认门禁与 RBAC 403 拦截及 3 个 `/ai/*` 页面渲染全部通过。

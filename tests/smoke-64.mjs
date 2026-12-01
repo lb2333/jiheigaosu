@@ -12,16 +12,16 @@ const CDP_PORT = 19223;
 const ROUTES = [
   ['home', 'overview'], ['home', 'roaming'], ['home', 'milestone'], ['home', 'showcase'],
   ['progress', 'overview'], ['progress', 'report'], ['progress', 'plan'], ['progress', 'bim_a'], ['progress', 'bim_b'],
-  ['quality', 'overview'], ['quality', 'lab'], ['quality', 'mixing'], ['quality', 'pavement'], ['quality', 'beamYard'], ['quality', 'issues'],
+  ['quality', 'overview'], ['quality', 'beamYard'], ['quality', 'mixing'], ['quality', 'pavement'], ['quality', 'lab'], ['quality', 'spectrum'], ['quality', 'issues'], ['quality', 'trace'],
   ['safety', 'overview'], ['safety', 'risk'], ['safety', 'ai_alert'], ['safety', 'ledger'], ['safety', 'review'],
+  ['environment', 'monitor'], ['environment', 'warning'], ['environment', 'inspection'],
+  ['uav', 'overview'], ['uav', 'tasks'], ['uav', 'routes'], ['uav', 'live'], ['uav', 'hazards'], ['uav', 'reports'],
+  ['video', 'directory'], ['video', 'patrol'], ['video', 'playback'], ['video', 'airground'], ['video', 'ai_analysis'],
   ['staff', 'org'], ['staff', 'attendance'],
   ['machine', 'equipment'], ['machine', 'keyArchive'],
   ['material', 'overview'], ['material', 'report'], ['material', 'yard'], ['material', 'inspect'],
   ['measure', 'overview'], ['measure', 'sectionStats'], ['measure', 'physicalCompare'], ['measure', 'rawRecords'],
-  ['uav', 'overview'], ['uav', 'tasks'], ['uav', 'routes'], ['uav', 'live'], ['uav', 'hazards'], ['uav', 'reports'],
-  ['video', 'directory'], ['video', 'patrol'], ['video', 'playback'], ['video', 'airground'],
   ['speed', 'traffic'], ['speed', 'algorithm'], ['speed', 'strategy'], ['speed', 'feedback'], ['speed', 'replay'],
-  ['pingan', 'showcase'], ['pingan', 'topics'],
   ['publish', 'overview'], ['publish', 'templates'], ['publish', 'review'], ['publish', 'plans'], ['publish', 'receipts'],
   ['traffic', 'scheme'], ['traffic', 'monitor'], ['traffic', 'los'], ['traffic', 'speed'], ['traffic', 'patrol'], ['traffic', 'feedback'],
   ['blacksoil', 'overview'], ['blacksoil', 'parcels'], ['blacksoil', 'inspection'],
@@ -301,6 +301,12 @@ async function main() {
       const m14Issues = await fetch('/api/v1/m14/issues?sectionId=sec2');
       const m17Schemes = await fetch('/api/v1/m17/schemes?sectionId=sec2');
       const m17Patrols = await fetch('/api/v1/m17/patrols?sectionId=sec2');
+      const m18Stations = await fetch('/api/v1/m18/stations');
+      const m18Warnings = await fetch('/api/v1/m18/warnings');
+      const m18Inspections = await fetch('/api/v1/m18/inspections');
+      const m03Spectrum = await fetch('/api/v1/m03/spectrum');
+      const m03Trace = await fetch('/api/v1/m03/trace');
+      const m10Ai = await fetch('/api/v1/m10/ai-analysis');
       const createThreadRes = await fetch('/api/ai/threads', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -325,6 +331,9 @@ async function main() {
         threadsOk: aiThreads.ok,
         m14Ok: m14Overview.ok && m14Issues.ok,
         m17Ok: m17Schemes.ok && m17Patrols.ok,
+        m18Ok: m18Stations.ok && m18Warnings.ok && m18Inspections.ok,
+        m03ExtOk: m03Spectrum.ok && m03Trace.ok,
+        m10AiOk: m10Ai.ok,
         dbWriteOk: Boolean(created?.thread?.id) && delOk,
         chatOk: chatRes.ok && chatText.includes('text-delta')
       };
@@ -344,13 +353,13 @@ async function main() {
     const cmdkOk = Boolean(cmdkDiag?.open);
     console.log('[CMDK DIAG]', cmdkDiag);
 
-    console.log(`[SMOKE] 72-route traversal: ${passed} / ${ROUTES.length} passed | cmdkOk=${cmdkOk}`);
+    console.log(`[SMOKE] ${ROUTES.length}-route traversal: ${passed} / ${ROUTES.length} passed | cmdkOk=${cmdkOk}`);
 
-    if (failed.length || pageErrors.length || consoleErrors.length || !apiChecks.homeOk || !apiChecks.sysOk || !apiChecks.threadsOk || !apiChecks.m14Ok || !apiChecks.m17Ok || !apiChecks.dbWriteOk || !apiChecks.chatOk || !cmdkOk) {
+    if (failed.length || pageErrors.length || consoleErrors.length || !apiChecks.homeOk || !apiChecks.sysOk || !apiChecks.threadsOk || !apiChecks.m14Ok || !apiChecks.m17Ok || !apiChecks.m18Ok || !apiChecks.m03ExtOk || !apiChecks.m10AiOk || !apiChecks.dbWriteOk || !apiChecks.chatOk || !cmdkOk) {
       console.error({ failed, pageErrors, consoleErrors, apiChecks, cmdkOk });
       process.exitCode = 1;
     } else {
-      console.log('✅ Next.js 16 全栈 72/72 路由 + Better Auth + PostgreSQL + AI SDK + Nginx 巡检全部通过！');
+      console.log(`✅ Next.js 16 全栈 ${ROUTES.length}/${ROUTES.length} 路由 + Better Auth + PostgreSQL + AI SDK + Nginx 巡检全部通过！`);
     }
   } finally {
     cdp?.close();

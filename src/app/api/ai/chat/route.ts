@@ -1,74 +1,16 @@
-import { headers } from 'next/headers';
-import { NextResponse } from 'next/server';
 import {
-  convertToModelMessages,
+  createAgentUIStream,
   createUIMessageStream,
   createUIMessageStreamResponse,
-  isStepCount,
-  streamText,
-  toUIMessageStream,
   type UIMessage,
 } from 'ai';
-import { asc, eq } from 'drizzle-orm';
-import { auth } from '@/lib/auth';
+import { eq } from 'drizzle-orm';
 import { db } from '@/db';
-import { aiMessages, aiThreads, focusItems, poiObjects, workSections } from '@/db/schema';
+import { aiMessages, aiThreads } from '@/db/schema';
+import { requireSession } from '@/lib/api/auth-guard';
+import { createJiheiAgent } from '@/lib/ai/agent';
+import { runLocalBusinessEngine } from '@/lib/ai/local-engine';
 import { resolveAiProvider } from '@/lib/ai/provider';
-import { jiheiAiTools } from '@/lib/ai/tools';
-
-async function buildFallbackAnswer(query: string): Promise<string> {
-  const q = query.trim();
-
-  if (q.includes('节点') || q.includes('问题') || q.includes('协同')) {
-    const items = await db.select().from(focusItems).orderBy(asc(focusItems.sortOrder));
-    const nodes = items.filter((i) => i.category === 'nodes');
-    const issues = items.filter((i) => i.category === 'issues');
-    return [
-      `已实时检索 PostgreSQL「重点关注」台账（共 ${items.length} 条）：`,
-      `\n【本月关键节点（${nodes.length} 项）】`,
-      ...nodes.map((n, i) => `${i + 1}. ${n.title}（${n.sectionName} · 期限 ${n.dueDate} · ${n.status}）`),
-      `\n【待协同问题（${issues.length} 项）】`,
-      ...issues.slice(0, 4).map((it, i) => `${i + 1}. ${it.title}（${it.sectionName} · ${it.status}）`),
-    ].join('\n');
-  }
-
-  if (q.includes('桥梁') || q.includes('梁场') || q.includes('拌合站')) {
-    const poiId = q.includes('梁场') ? 'beamYardA' : q.includes('拌合站') ? 'batchPlantA' : 'bridgeA';
-    const rows = await db.select().from(poiObjects).where(eq(poiObjects.id, poiId)).limit(1);
-    if (rows.length) {
-      const p = rows[0];
-      return [
-        `已从数据库调取重点工程「${p.name}」（${p.sectionName} · ${p.stake}）实时档案：`,
-        `- 工程类型：${p.type}`,
-        `- 当前施工阶段：${p.stage}`,
-        `- 规模与进度：${p.metrics.length} | 形象进度 ${p.metrics.progress} | 完成量 ${p.metrics.beamsDone}`,
-        `- 现场负责人：${p.metrics.supervisor}`,
-        `- 关联资料：已归档 ${p.docs.length} 份核心技术/质检文件（最新：${p.docs[0]?.name ?? '无'}）。`,
-      ].join('\n');
-    }
-  }
-
-  const sections = await db.select().from(workSections).orderBy(asc(workSections.sortOrder));
-  if (q.includes('二工区') || q.includes('一工区') || q.includes('三工区') || q.includes('四工区') || q.includes('五工区') || q.includes('六工区')) {
-    const target = sections.find((s) => q.includes(s.name)) ?? sections[1];
-    if (target) {
-      return [
-        `已实时查询 PostgreSQL 工区主表「${target.name}（${target.stakeRange}）」：`,
-        `- 进度指标：路基 ${target.progressMetrics[0]}% · 桥梁 ${target.progressMetrics[1]}% · 路面 ${target.progressMetrics[2]}% · 场站 ${target.progressMetrics[3]}%`,
-        `- 质量合格率：桩基 ${target.qualityMetrics[0]}% · 混凝土 ${target.qualityMetrics[1]}% · 质量闭环 ${target.qualityMetrics[5]}%`,
-        `- 安全管控率：隐患闭环 ${target.safetyMetrics[0]}% · 班前教育 ${target.safetyMetrics[1]}% · AI处置 ${target.safetyMetrics[5]}%`,
-      ].join('\n');
-    }
-  }
-
-  return [
-    `已为您检索 PostgreSQL 全线六工区实时台账（G1211吉黑高速明水至北安段，全长 146.8 km）：`,
-    ...sections.map(
-      (s) => `• ${s.name}（${s.stakeRange}）：路基 ${s.progressMetrics[0]}% / 桥梁 ${s.progressMetrics[1]}% / 场站 ${s.progressMetrics[3]}%`
-    ),
-    `\n提示：当前运行于内置 PostgreSQL 查库引擎；在 .env.local 配置 AI_OPENAI_COMPAT_BASE_URL（如 Ollama / DeepSeek / Qwen）或 AI_GATEWAY_API_KEY 后可切换完整大语言模型多步工具推理。`,
-  ].join('\n');
-}
 
 function extractLastUserText(messages: UIMessage[]): string {
   for (let i = messages.length - 1; i >= 0; i--) {
@@ -82,89 +24,231 @@ function extractLastUserText(messages: UIMessage[]): string {
   return '';
 }
 
-export async function POST(req: Request) {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+function isContinuationTurn(messages: UIMessage[]): boolean {
+  const last = messages[messages.length - 1];
+  return Boolean(last && last.role === 'assistant');
+}
 
-  const body = (await req.json()) as {
-    messages: UIMessage[];
-    scenario?: string;
-    threadId?: string;
-  };
-  const messages = Array.isArray(body.messages) ? body.messages : [];
-  const scenario = body.scenario ?? 'analysis';
-  const threadId = body.threadId;
-  const lastUserText = extractLastUserText(messages);
-
-  if (threadId && lastUserText) {
-    await db
-      .insert(aiMessages)
-      .values({
-        id: `msg-${Date.now()}-u`,
-        threadId,
-        role: 'user',
-        parts: [{ type: 'text', text: lastUserText }],
-      })
-      .onConflictDoNothing();
+async function persistAssistantMessage(threadId: string | undefined, parts: Array<Record<string, unknown>>) {
+  if (!threadId || !parts.length) return;
+  try {
+    await db.insert(aiMessages).values({
+      id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      threadId,
+      role: 'assistant',
+      parts,
+    });
     await db
       .update(aiThreads)
       .set({ updatedAt: new Date() })
       .where(eq(aiThreads.id, threadId));
+  } catch (err) {
+    console.warn('[ai/chat] persistAssistantMessage error:', err);
+  }
+}
+
+export async function POST(req: Request) {
+  const { session, errorResponse } = await requireSession();
+  if (errorResponse) return errorResponse;
+
+  const body = (await req.json()) as {
+    messages?: UIMessage[];
+    scenario?: string;
+    threadId?: string;
+    modelId?: string;
+    activeSectionId?: string;
+  };
+
+  const messages = Array.isArray(body.messages) ? body.messages : [];
+  const scenario = body.scenario ?? 'analysis';
+  const threadId = body.threadId?.trim() || undefined;
+  const requestedModelId = body.modelId?.trim() || undefined;
+  const activeSectionId = body.activeSectionId?.trim() || 'all';
+  const lastUserText = extractLastUserText(messages);
+
+  // Only persist newly submitted user turns (avoid duplicate writes on tool-approval continuation)
+  if (threadId && lastUserText && !isContinuationTurn(messages)) {
+    try {
+      await db
+        .insert(aiMessages)
+        .values({
+          id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}-u`,
+          threadId,
+          role: 'user',
+          parts: [{ type: 'text', text: lastUserText }],
+        })
+        .onConflictDoNothing();
+      await db
+        .update(aiThreads)
+        .set({ updatedAt: new Date() })
+        .where(eq(aiThreads.id, threadId));
+    } catch (err) {
+      console.warn('[ai/chat] persist user message warning:', err);
+    }
   }
 
-  const resolved = resolveAiProvider();
-
-  if (resolved.mode !== 'local-db-fallback' && resolved.model) {
-    const result = streamText({
-      model: resolved.model,
-      system: `你是「G1211吉黑高速明水至北安段工程建设项目综合管理平台」的智能工程助手（当前场景：${scenario}）。
-请优先调用数据库工具（querySectionProgress、queryFocusIssues、queryPoiDetail）获取真实工程数据作答；当用户要求查看地图点位或跳转模块时，同步调用 flyCesiumCamera 或 navigateModule。回答需精炼、专业、数据准确。`,
-      messages: await convertToModelMessages(messages),
-      tools: jiheiAiTools,
-      stopWhen: isStepCount(5),
-      onFinish: async ({ text }) => {
-        if (threadId && text) {
-          await db.insert(aiMessages).values({
-            id: `msg-${Date.now()}-a`,
-            threadId,
-            role: 'assistant',
-            parts: [{ type: 'text', text }],
-          });
-        }
-      },
-    });
-
-    return createUIMessageStreamResponse({
-      stream: toUIMessageStream({
-        stream: result.stream,
-        tools: jiheiAiTools,
-      }),
-    });
-  }
-
-  // Fallback streaming response backed by live PostgreSQL queries
-  const answer = await buildFallbackAnswer(lastUserText);
-  if (threadId) {
-    await db.insert(aiMessages).values({
-      id: `msg-${Date.now()}-a`,
-      threadId,
-      role: 'assistant',
-      parts: [{ type: 'text', text: answer }],
-    });
-  }
+  const resolved = resolveAiProvider(requestedModelId);
 
   const stream = createUIMessageStream({
     execute: async ({ writer }) => {
-      const textId = `txt-${Date.now()}`;
-      writer.write({ type: 'text-start', id: textId });
-      const chunks = answer.match(/.{1,14}/gs) ?? [answer];
-      for (const ch of chunks) {
-        writer.write({ type: 'text-delta', id: textId, delta: ch });
-        await new Promise((r) => setTimeout(r, 12));
+      let succeeded = false;
+      const failedModels: string[] = [];
+
+      if (resolved.mode !== 'local-db-fallback' && resolved.candidates.length > 0) {
+        for (const candidate of resolved.candidates) {
+          let emittedAnyOutput = false;
+          let candidateFailed = false;
+          let persistedFromCallback = false;
+          const abort = new AbortController();
+          const timer = setTimeout(() => abort.abort(), 35_000);
+
+          try {
+            const agent = createJiheiAgent({
+              model: candidate.model,
+              session,
+              scenario,
+              activeSectionId,
+            });
+
+            const agentStream = await createAgentUIStream({
+              agent,
+              uiMessages: messages,
+              originalMessages: messages as never,
+              abortSignal: abort.signal,
+              options: { scenario, activeSectionId },
+              onError: (error) => {
+                const msg = error instanceof Error ? error.message : String(error);
+                console.warn(`[ai/chat] model ${candidate.id} stream error:`, msg);
+                candidateFailed = true;
+                return msg;
+              },
+              onFinish: async ({ responseMessage }) => {
+                if (threadId && !candidateFailed && responseMessage.parts.length > 0) {
+                  persistedFromCallback = true;
+                  await persistAssistantMessage(
+                    threadId,
+                    responseMessage.parts as unknown as Array<Record<string, unknown>>
+                  );
+                }
+              },
+            });
+
+            const bufferedPreStart: unknown[] = [];
+
+            for await (const chunk of agentStream) {
+              const c = chunk as { type: string };
+              if (c.type === 'error') {
+                candidateFailed = true;
+                if (!emittedAnyOutput) {
+                  break;
+                }
+                continue;
+              }
+
+              if (
+                c.type === 'text-delta' ||
+                c.type === 'tool-input-available' ||
+                c.type === 'tool-output-available' ||
+                c.type === 'tool-approval-request'
+              ) {
+                if (!emittedAnyOutput) {
+                  emittedAnyOutput = true;
+                  if (failedModels.length > 0) {
+                    const switchTextId = `txt-switch-${Date.now()}`;
+                    writer.write({ type: 'text-start', id: switchTextId });
+                    writer.write({
+                      type: 'text-delta',
+                      id: switchTextId,
+                      delta: `（已自动切换至备用模型 ${candidate.id}）\n\n`,
+                    });
+                    writer.write({ type: 'text-end', id: switchTextId });
+                  }
+                  for (const prev of bufferedPreStart) {
+                    writer.write(prev as never);
+                  }
+                  bufferedPreStart.length = 0;
+                }
+                writer.write(chunk as never);
+              } else if (!emittedAnyOutput) {
+                bufferedPreStart.push(chunk);
+              } else {
+                writer.write(chunk as never);
+              }
+            }
+
+            if (!candidateFailed && emittedAnyOutput) {
+              succeeded = true;
+              if (!persistedFromCallback) {
+                // onFinish handles persistence when parts are finalized
+              }
+              break;
+            }
+
+            failedModels.push(candidate.id);
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : String(err);
+            console.warn(`[ai/chat] model ${candidate.id} failed before output:`, msg);
+            failedModels.push(candidate.id);
+            if (emittedAnyOutput) {
+              succeeded = true;
+              break;
+            }
+          } finally {
+            clearTimeout(timer);
+          }
+        }
       }
-      writer.write({ type: 'text-end', id: textId });
+
+      if (!succeeded) {
+        const localResult = await runLocalBusinessEngine({
+          query: lastUserText || '全线进度情况',
+          scenario,
+          activeSectionId,
+        });
+
+        const prefixNote =
+          failedModels.length > 0
+            ? `（远端大模型当前不可用或额度受限，已自动切换至本地 PostgreSQL 全业务查库引擎）\n\n`
+            : '';
+        const fullText = prefixNote + localResult.text;
+
+        const persistedParts: Array<Record<string, unknown>> = [];
+
+        for (let i = 0; i < localResult.toolCalls.length; i++) {
+          const tc = localResult.toolCalls[i];
+          const toolCallId = `local-tc-${Date.now()}-${i}`;
+          writer.write({
+            type: 'tool-input-available',
+            toolCallId,
+            toolName: tc.toolName,
+            input: tc.input,
+          });
+          writer.write({
+            type: 'tool-output-available',
+            toolCallId,
+            output: tc.output,
+          });
+          persistedParts.push({
+            type: `tool-${tc.toolName}`,
+            toolCallId,
+            state: 'output-available',
+            input: tc.input,
+            output: tc.output,
+          });
+        }
+
+        const textId = `txt-local-${Date.now()}`;
+        writer.write({ type: 'text-start', id: textId });
+        const chunks = fullText.match(/.{1,18}/gs) ?? [fullText];
+        for (const ch of chunks) {
+          writer.write({ type: 'text-delta', id: textId, delta: ch });
+          await new Promise((r) => setTimeout(r, 8));
+        }
+        writer.write({ type: 'text-end', id: textId });
+
+        persistedParts.push({ type: 'text', text: fullText });
+        await persistAssistantMessage(threadId, persistedParts);
+      }
     },
   });
 

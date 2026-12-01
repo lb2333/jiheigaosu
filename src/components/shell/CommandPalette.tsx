@@ -94,6 +94,13 @@ export function CommandPalette() {
     const actions: CmdItem[] = [
       {
         category: '快捷操作',
+        title: '进入平安百年品质工程专题展示',
+        sub: '/home/showcase',
+        keywords: '平安百年品质工程 平百创建 专题 展示 课题',
+        run: () => router.push('/home/showcase'),
+      },
+      {
+        category: '快捷操作',
         title: '打开 AI 助手全屏工作台',
         sub: '/ai/exhibition',
         keywords: 'ai 助手 工作台 问答 讲解',

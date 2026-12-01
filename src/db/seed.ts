@@ -29,6 +29,7 @@ import { seedM12 } from '@/modules/m12_pingan/seed';
 import { seedM13 } from '@/modules/m13_publish/seed';
 import { seedM14 } from '@/modules/m14_blacksoil/seed';
 import { seedM17 } from '@/modules/m17_traffic/seed';
+import { seedM18 } from '@/modules/m18_environment/seed';
 
 function loadEnvLocal() {
   try {
@@ -633,12 +634,13 @@ async function seed() {
   await seedM09(db);
   await seedM10(db);
 
-  console.log('[seed] 开始初始化 Phase 4 领域表数据 (m11, m12, m13, m14, m17)...');
+  console.log('[seed] 开始初始化 Phase 4 领域表数据 (m11, m12, m13, m14, m17, m18)...');
   await seedM11(db);
   await seedM12(db);
   await seedM13(db);
   await seedM14(db);
   await seedM17(db);
+  await seedM18(db);
 
   console.log('[seed] 全量初始化完成！');
 }

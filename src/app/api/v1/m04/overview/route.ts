@@ -7,6 +7,7 @@ import {
   safetyHazards,
   safetyRiskPoints,
 } from '@/db/schema/domains/m04';
+import { envWeatherWarnings } from '@/db/schema/domains/m18';
 import { computeHazardStats } from '@/modules/m04_safety/types';
 import { PRIVATE_CACHE_HEADERS } from '@/lib/api/auth-guard';
 import { requireSession } from '../_utils';
@@ -37,7 +38,7 @@ export async function GET(req: NextRequest) {
   const activityFilters = [];
   if (sectionId && sectionId !== 'all') activityFilters.push(eq(safetyActivities.sectionId, sectionId));
 
-  const [scopedHazards, riskCountRows, aiPendingRows, activityRows] = await Promise.all([
+  const [scopedHazards, riskCountRows, aiPendingRows, activityRows, weatherWarnings] = await Promise.all([
     db
       .select()
       .from(safetyHazards)
@@ -57,7 +58,17 @@ export async function GET(req: NextRequest) {
       .where(activityFilters.length ? and(...activityFilters) : undefined)
       .orderBy(desc(safetyActivities.id))
       .limit(8),
+    db
+      .select()
+      .from(envWeatherWarnings)
+      .orderBy(asc(envWeatherWarnings.sortOrder)),
   ]);
+
+  const activeWeatherWarnings = weatherWarnings.filter((w) => {
+    if (w.status !== '生效中') return false;
+    if (sectionId && sectionId !== 'all' && !w.sectionIds.includes(sectionId)) return false;
+    return true;
+  });
 
   const stats = computeHazardStats(scopedHazards);
 
@@ -83,6 +94,12 @@ export async function GET(req: NextRequest) {
       trackTotalPages: totalPages,
       trackRows,
       activities: activityRows.slice(0, 4),
+      weatherImpacts: {
+        affectedSections: new Set(activeWeatherWarnings.flatMap((w) => w.sectionIds)).size,
+        keyFacilities: activeWeatherWarnings.filter((w) => w.sourceType.includes('项目阈值')).length,
+        primaryWarning: activeWeatherWarnings[0] ?? weatherWarnings[0] ?? null,
+        warnings: activeWeatherWarnings,
+      },
     },
     { headers: PRIVATE_CACHE_HEADERS }
   );

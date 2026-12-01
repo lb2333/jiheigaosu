@@ -82,7 +82,7 @@ export function SubNavBar() {
   }
 
   const totalPagesCount = MODULE_REGISTRY.reduce((sum, m) => sum + m.subPages.length, 0);
-  const showSectionPills = mod.id !== 'traffic';
+  const showSectionPills = !['traffic', 'quality', 'uav', 'video'].includes(mod.id);
 
   return (
     <div className={`sub-header ${showSectionPills ? '' : 'no-section-pills'}`}>

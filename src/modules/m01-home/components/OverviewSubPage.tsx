@@ -1,7 +1,8 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   Play,
   Pause,
@@ -17,6 +18,8 @@ import {
   Box,
   Compass,
   Landmark,
+  CloudRain,
+  Wind,
 } from 'lucide-react';
 import { GlassPanel } from '@/components/ui/GlassPanel';
 import { usePlatformStore } from '@/lib/store/platform-store';
@@ -31,6 +34,8 @@ import {
   buildPoiDetailBlocks,
   buildPoiDocsBlocks,
   fmtTime,
+  type ApiEnvStation,
+  type ApiEnvWarning,
   type ApiPoi,
   type ApiSection,
   type FocusGroup,
@@ -40,6 +45,8 @@ export interface OverviewSubPageProps {
   activeSec: ApiSection | null;
   activePoi: ApiPoi;
   focusGroups: FocusGroup[];
+  envStations: ApiEnvStation[];
+  envWarnings: ApiEnvWarning[];
   datePreset: (typeof DATE_PRESETS)[number];
 }
 
@@ -47,12 +54,17 @@ export function OverviewSubPage({
   activeSec,
   activePoi,
   focusGroups,
+  envStations,
+  envWarnings,
   datePreset,
 }: OverviewSubPageProps) {
+  const router = useRouter();
   const activeSectionId = usePlatformStore((s) => s.activeSectionId);
   const setActiveSectionId = usePlatformStore((s) => s.setActiveSectionId);
   const cesiumReady = usePlatformStore((s) => s.cesiumReady);
   const selectedPoiId = usePlatformStore((s) => s.selectedPoiId);
+  const selectedEnvStationId = usePlatformStore((s) => s.selectedEnvStationId);
+  const setSelectedEnvStationId = usePlatformStore((s) => s.setSelectedEnvStationId);
   const poiDetailVisible = usePlatformStore((s) => s.poiDetailVisible);
   const setPoiDetailVisible = usePlatformStore((s) => s.setPoiDetailVisible);
   const p1Layers = usePlatformStore((s) => s.p1Layers);
@@ -65,6 +77,11 @@ export function OverviewSubPage({
   const [p1VideoSec, setP1VideoSec] = useState(12);
   const [p1VideoMuted, setP1VideoMuted] = useState(false);
 
+  // Keep Home weather popup closed by default; opens only when user clicks an env pin on the Home map
+  useEffect(() => {
+    setSelectedEnvStationId(null);
+  }, [setSelectedEnvStationId]);
+
   // Sync Cesium layers & overlays for overview
   useEffect(() => {
     const ces = getGlobalCesiumEngine();
@@ -75,13 +92,16 @@ export function OverviewSubPage({
       showRoute: p1Layers.route,
       showSections: p1Layers.sections,
       showPois: p1Layers.pois,
+      showEnvDevices: p1Layers.envDevices,
       activeSectionId,
       activePoiId: selectedPoiId,
+      activeEnvStationId: selectedEnvStationId,
       poiObjects: STATIC_POI_OBJECTS,
+      envStations,
       icons: LEGACY_ICONS,
       showViewpoint: false,
     });
-  }, [activeSectionId, cesiumReady, p1Layers, selectedPoiId]);
+  }, [activeSectionId, cesiumReady, envStations, p1Layers, selectedEnvStationId, selectedPoiId]);
 
   // Simulation timer for live monitoring scrubber
   useEffect(() => {
@@ -114,6 +134,16 @@ export function OverviewSubPage({
     };
   });
 
+  const selectedStation = useMemo(() => {
+    if (!p1Layers.envDevices || !selectedEnvStationId) return null;
+    return envStations.find((s) => s.id === selectedEnvStationId) ?? null;
+  }, [envStations, p1Layers.envDevices, selectedEnvStationId]);
+
+  const primaryWeatherWarning = useMemo(
+    () => envWarnings.find((w) => w.status === '生效中') ?? envWarnings[0] ?? null,
+    [envWarnings]
+  );
+
   const layerItems: Array<{ key: keyof typeof p1Layers; label: string; icon: ReactNode }> = [
     { key: 'satellite', label: '高分遥感影像', icon: <Compass size={15} /> },
     { key: 'uav', label: '无人机倾斜摄影', icon: <Camera size={15} /> },
@@ -122,10 +152,101 @@ export function OverviewSubPage({
     { key: 'pois', label: '工程点位', icon: <MapPin size={15} /> },
     { key: 'sections', label: '工区', icon: <Layers size={15} /> },
     { key: 'route', label: '路线', icon: <ShieldCheck size={15} /> },
+    { key: 'envDevices', label: '环境监测设备', icon: <CloudRain size={15} /> },
   ];
 
   return (
     <section className="page-view active" id="page-overview">
+      {p1Layers.envDevices && (
+        <div className="env-legend-bar">
+          <span className="env-legend-title">环境监测</span>
+          <span className="env-legend-item">
+            <Wind size={13} color="#38bdf8" /> 气象站
+          </span>
+          <span className="env-legend-item">
+            <CloudRain size={13} color="#fbbf24" /> 雨量站
+          </span>
+        </div>
+      )}
+
+      {selectedStation && (
+        <div className="env-floating-card">
+          <div className="env-fc-head">
+            <div className="env-fc-title">
+              <CloudRain size={16} color={selectedStation.status === '超限' ? '#fbbf24' : '#38bdf8'} />
+              <span>{selectedStation.name}</span>
+            </div>
+            <button
+              type="button"
+              className="panel-toggle-btn"
+              title="关闭测点浮窗"
+              onClick={() => setSelectedEnvStationId(null)}
+            >
+              ×
+            </button>
+          </div>
+          <div className="env-fc-sub">
+            {selectedStation.sectionName} · {selectedStation.facilityName} · {selectedStation.stake}
+          </div>
+          <div className="env-fc-badges">
+            <span className="env-fc-badge online">• {selectedStation.status === '离线' ? '离线' : '在线'}</span>
+            {selectedStation.status === '超限' && (
+              <span className="env-fc-badge warn">雨量超限</span>
+            )}
+            <span style={{ marginLeft: 'auto', fontSize: 11, color: '#94a3b8' }}>最新观测</span>
+          </div>
+          <div className="env-fc-metrics">
+            <div>
+              <div className="env-fc-m-label">近1小时雨量</div>
+              <div className="env-fc-m-val warn">
+                {selectedStation.hourRainMm !== null ? selectedStation.hourRainMm.toFixed(1) : '--'}
+                <span> mm</span>
+              </div>
+            </div>
+            <div>
+              <div className="env-fc-m-label">当日累计雨量</div>
+              <div className="env-fc-m-val cyan">
+                {selectedStation.dayRainMm !== null ? selectedStation.dayRainMm.toFixed(1) : '--'}
+                <span> mm</span>
+              </div>
+            </div>
+          </div>
+          <div style={{ fontSize: 11.5, color: '#cbd5e1', display: 'flex', justifyContent: 'space-between', marginTop: 8 }}>
+            <span>近 6 小时雨量</span>
+            <span style={{ color: '#94a3b8' }}>mm</span>
+          </div>
+          <svg viewBox="0 0 240 52" style={{ width: '100%', height: 48, display: 'block', marginTop: 2 }}>
+            <line x1="0" y1="42" x2="240" y2="42" stroke="rgba(148,163,184,0.22)" />
+            <polyline
+              fill="none"
+              stroke="#38bdf8"
+              strokeWidth="2"
+              points={selectedStation.rain6hSeries
+                .map((p, idx) => {
+                  const x = 8 + (idx / Math.max(1, selectedStation.rain6hSeries.length - 1)) * 224;
+                  const y = 40 - Math.min(34, (p.rainMm / 28) * 34);
+                  return `${x.toFixed(1)},${y.toFixed(1)}`;
+                })
+                .join(' ')}
+            />
+          </svg>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10.5, color: '#94a3b8' }}>
+            <span>09:00</span>
+            <span>14:00</span>
+          </div>
+          <div className="env-fc-foot">
+            <span>更新 {selectedStation.reportedAt}</span>
+            <button
+              type="button"
+              className="env-fc-link"
+              onClick={() => router.push('/environment/monitor')}
+            >
+              进入环境监测 &gt;
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="hud-left-col">
         <GlassPanel id="panelOverviewSummary" title="项目概况" collapsible>
           <div className="info-line">
@@ -239,6 +360,27 @@ export function OverviewSubPage({
                 </span>
               </div>
             ))}
+            {primaryWeatherWarning && (
+              <div
+                className="focus-weather-card"
+                onClick={() => router.push('/environment/monitor')}
+              >
+                <div className="focus-weather-top">
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: '#fde68a', fontWeight: 700 }}>
+                    <CloudRain size={13} color="#fbbf24" /> 不利天气提醒
+                  </span>
+                  <span style={{ color: '#cbd5e1', fontSize: 11.5 }}>
+                    {primaryWeatherWarning.sectionLabel} · {primaryWeatherWarning.facilityLabel}
+                  </span>
+                </div>
+                <div className="focus-weather-bottom">
+                  <span>
+                    近1小时雨量 <strong style={{ color: '#fbbf24' }}>{primaryWeatherWarning.triggerVal}</strong>
+                  </span>
+                  <span style={{ color: '#38bdf8', fontWeight: 600 }}>进入环境监测 &gt;</span>
+                </div>
+              </div>
+            )}
           </div>
         </GlassPanel>
 

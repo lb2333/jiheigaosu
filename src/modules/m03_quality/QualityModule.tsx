@@ -57,6 +57,22 @@ const IssuesSubPage = dynamic(
   }
 );
 
+const SpectrumSubPage = dynamic(
+  () => import('./components/SpectrumSubPage').then((m) => m.SpectrumSubPage),
+  {
+    ssr: false,
+    loading: () => <div className="m03-loading">正在按需加载沥青光谱检测…</div>,
+  }
+);
+
+const TraceSubPage = dynamic(
+  () => import('./components/TraceSubPage').then((m) => m.TraceSubPage),
+  {
+    ssr: false,
+    loading: () => <div className="m03-loading">正在按需加载质量追溯模块…</div>,
+  }
+);
+
 const LazyQualityModal = dynamic(
   () => import('./QualityModal').then((m) => m.QualityModal),
   { ssr: false }
@@ -65,7 +81,7 @@ const LazyQualityModal = dynamic(
 export function QualityModule({ subPageId }: { subPageId: string }) {
   const router = useRouter();
   const activeSub: QualitySubPageId = (
-    ['overview', 'lab', 'mixing', 'pavement', 'beamYard', 'issues'].includes(subPageId)
+    ['overview', 'lab', 'mixing', 'pavement', 'beamYard', 'spectrum', 'issues', 'trace'].includes(subPageId)
       ? subPageId
       : 'overview'
   ) as QualitySubPageId;
@@ -148,6 +164,10 @@ export function QualityModule({ subPageId }: { subPageId: string }) {
       <PavementSubPage {...subPageProps} />
     ) : activeSub === 'beamYard' ? (
       <BeamYardSubPage {...subPageProps} />
+    ) : activeSub === 'spectrum' ? (
+      <SpectrumSubPage {...subPageProps} />
+    ) : activeSub === 'trace' ? (
+      <TraceSubPage {...subPageProps} />
     ) : activeSub === 'issues' ? (
       <IssuesSubPage {...subPageProps} />
     ) : (

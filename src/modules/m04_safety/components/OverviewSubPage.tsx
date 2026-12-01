@@ -1,12 +1,14 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   AlertTriangle,
   Camera,
   CheckCircle2,
   ClipboardList,
   Clock,
+  CloudRain,
   FileText,
   Flag,
   MapPin,
@@ -37,6 +39,19 @@ interface OverviewResponse {
   trackTotalPages: number;
   trackRows: SafetyHazardDTO[];
   activities: SafetyActivityDTO[];
+  weatherImpacts?: {
+    affectedSections: number;
+    keyFacilities: number;
+    primaryWarning: {
+      id: string;
+      title: string;
+      stationName: string;
+      sectionLabel: string;
+      facilityLabel: string;
+      triggerVal: string;
+      status: string;
+    } | null;
+  };
 }
 
 function renderActivityIcon(icon: string) {
@@ -65,6 +80,7 @@ export function OverviewSubPage({
   onOpenHazard: (h: SafetyHazardDTO) => void;
   showToast: (msg: string) => void;
 }) {
+  const router = useRouter();
   const [category, setCategory] = useState('all');
   const [quickTab, setQuickTab] = useState<'unclosed' | 'overdue' | 'review'>('unclosed');
   const [page, setPage] = useState(1);
@@ -548,62 +564,115 @@ export function OverviewSubPage({
           </div>
         </div>
 
-        <div className="m04-panel">
-          <div className="m04-panel-head">
-            <div className="m04-panel-head-left">
-              <span className="panel-accent-bar" />
-              <span className="panel-title">最新办理动态</span>
-            </div>
-          </div>
-          <div className="m04-panel-body">
-            <div className="m04-feed-list">
-              {activities.map((act) => (
-                <div
-                  key={act.id}
-                  className="m04-feed-item"
-                  onClick={() => {
-                    if (act.code.startsWith('R-')) {
-                      onNavigate('risk');
-                    } else if (act.status === '待复查' || act.status === '已销项') {
-                      onNavigate('review', { selectedReviewId: act.code, reviewStatusFilter: 'all' });
-                    } else {
-                      onNavigate('ledger', { selectedHazardId: act.code });
-                    }
-                  }}
-                >
-                  <div className="m04-feed-left">
-                    <div
-                      className={`m04-kpi-ico ${
-                        act.tagClass === 'm04-tag-red'
-                          ? 'm04-ico-red'
-                          : act.tagClass === 'm04-tag-amber'
-                            ? 'm04-ico-gold'
-                            : 'm04-ico-green'
-                      }`}
-                      style={{ width: '32px', height: '32px' }}
-                    >
-                      {renderActivityIcon(act.icon)}
-                    </div>
-                    <div style={{ minWidth: 0 }}>
-                      <div className="m04-feed-title">{act.title}</div>
-                      <div className="m04-feed-sub">
-                        {act.timeLabel} &nbsp; {act.code}
-                      </div>
-                    </div>
-                  </div>
-                  <span className={`m04-tag ${act.tagClass}`}>{act.status}</span>
-                </div>
-              ))}
-            </div>
-            <div className="m04-panel-foot m04-foot-fab-clear">
-              <span>同步于 2026-11-25 10:45</span>
+        <div className="m04-right-stack">
+          <div className="m04-panel m04-weather-panel">
+            <div className="m04-panel-head">
+              <div className="m04-panel-head-left">
+                <span className="panel-accent-bar" />
+                <span className="panel-title">不利天气影响</span>
+              </div>
               <button
                 type="button"
                 className="m04-text-link"
-                onClick={() => onNavigate('ledger')}
+                onClick={() => router.push('/environment/warning')}
               >
-                进入隐患台账 &gt;
+                查看预警范围 &gt;
               </button>
+            </div>
+            <div className="m04-weather-meta">
+              <span>
+                影响工区{' '}
+                <strong>{data?.weatherImpacts?.affectedSections ?? 1}</strong> 个
+              </span>
+              <span style={{ opacity: 0.4 }}>|</span>
+              <span>
+                重点设施{' '}
+                <strong>{data?.weatherImpacts?.keyFacilities ?? 1}</strong> 处
+              </span>
+            </div>
+            <div
+              className="m04-weather-box"
+              onClick={() => router.push('/environment/warning')}
+            >
+              <div className="m04-weather-ico">
+                <CloudRain size={17} color="#fbbf24" />
+              </div>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <span className="m04-tag m04-tag-amber">实测超限</span>
+                  <strong style={{ color: '#f8fafc', fontSize: 13 }}>
+                    {data?.weatherImpacts?.primaryWarning
+                      ? `${data.weatherImpacts.primaryWarning.sectionLabel} · ${data.weatherImpacts.primaryWarning.facilityLabel}`
+                      : '二工区 · 桥梁示例A'}
+                  </strong>
+                </div>
+                <div style={{ fontSize: 12, color: '#a9c6e8', marginTop: 4 }}>
+                  {data?.weatherImpacts?.primaryWarning?.stationName || '桥梁雨量站'} · 近1小时雨量{' '}
+                  <strong style={{ color: '#fbbf24' }}>
+                    {data?.weatherImpacts?.primaryWarning?.triggerVal || '26.0 mm'}
+                  </strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="m04-panel" style={{ flex: 1 }}>
+            <div className="m04-panel-head">
+              <div className="m04-panel-head-left">
+                <span className="panel-accent-bar" />
+                <span className="panel-title">最新办理动态</span>
+              </div>
+            </div>
+            <div className="m04-panel-body">
+              <div className="m04-feed-list">
+                {activities.map((act) => (
+                  <div
+                    key={act.id}
+                    className="m04-feed-item"
+                    onClick={() => {
+                      if (act.code.startsWith('R-')) {
+                        onNavigate('risk');
+                      } else if (act.status === '待复查' || act.status === '已销项') {
+                        onNavigate('review', { selectedReviewId: act.code, reviewStatusFilter: 'all' });
+                      } else {
+                        onNavigate('ledger', { selectedHazardId: act.code });
+                      }
+                    }}
+                  >
+                    <div className="m04-feed-left">
+                      <div
+                        className={`m04-kpi-ico ${
+                          act.tagClass === 'm04-tag-red'
+                            ? 'm04-ico-red'
+                            : act.tagClass === 'm04-tag-amber'
+                              ? 'm04-ico-gold'
+                              : 'm04-ico-green'
+                        }`}
+                        style={{ width: '32px', height: '32px' }}
+                      >
+                        {renderActivityIcon(act.icon)}
+                      </div>
+                      <div style={{ minWidth: 0 }}>
+                        <div className="m04-feed-title">{act.title}</div>
+                        <div className="m04-feed-sub">
+                          {act.timeLabel} &nbsp; {act.code}
+                        </div>
+                      </div>
+                    </div>
+                    <span className={`m04-tag ${act.tagClass}`}>{act.status}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="m04-panel-foot m04-foot-fab-clear">
+                <span>同步于 2026-11-25 10:45</span>
+                <button
+                  type="button"
+                  className="m04-text-link"
+                  onClick={() => onNavigate('ledger')}
+                >
+                  进入隐患台账 &gt;
+                </button>
+              </div>
             </div>
           </div>
         </div>

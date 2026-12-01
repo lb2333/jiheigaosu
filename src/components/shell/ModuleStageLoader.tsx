@@ -45,6 +45,13 @@ const MODULE_COMPONENTS: Record<string, ComponentType<{ subPageId: string }>> = 
     ssr: false,
     loading: loadingFallback,
   }),
+  environment: dynamic(
+    () => import('@/modules/m18_environment/EnvironmentModule').then((m) => m.EnvironmentModule),
+    {
+      ssr: false,
+      loading: loadingFallback,
+    }
+  ),
   staff: dynamic(() => import('@/modules/m05_staff/StaffModule').then((m) => m.StaffModule), {
     ssr: false,
     loading: loadingFallback,

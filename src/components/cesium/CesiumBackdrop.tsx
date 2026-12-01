@@ -39,10 +39,14 @@ export function CesiumBackdrop() {
   const effectiveModeRef = useRef<CesiumMode>(routeCesiumMode);
   effectiveModeRef.current = routeCesiumMode;
 
+  const cesiumReady = usePlatformStore((s) => s.cesiumReady);
+  const pendingCameraTarget = usePlatformStore((s) => s.pendingCameraTarget);
+  const clearPendingCameraTarget = usePlatformStore((s) => s.clearPendingCameraTarget);
   const setCesiumMode = usePlatformStore((s) => s.setCesiumMode);
   const setCesiumReady = usePlatformStore((s) => s.setCesiumReady);
   const setSelectedPoiId = usePlatformStore((s) => s.setSelectedPoiId);
   const toggleSectionId = usePlatformStore((s) => s.toggleSectionId);
+  const setSelectedEnvStationId = usePlatformStore((s) => s.setSelectedEnvStationId);
   const openModal = usePlatformStore((s) => s.openModal);
   const showToast = usePlatformStore((s) => s.showToast);
 
@@ -97,6 +101,9 @@ export function CesiumBackdrop() {
           engine.flyToPoi(poiId);
           const poi = STATIC_POI_OBJECTS[poiId];
           if (poi) showToast(`已飞抵工程对象：${poi.name}`);
+        },
+        onEnvStationClick: (stationId) => {
+          setSelectedEnvStationId(stationId);
         },
         onSectionClick: (secId) => {
           const next = toggleSectionId(secId);
@@ -182,6 +189,29 @@ export function CesiumBackdrop() {
       overlayRef.current.style.display = routeCesiumMode === 'interactive' ? 'block' : 'none';
     }
   }, [routeCesiumMode]);
+
+  // Execute queued AI / cross-route Cesium camera flights once Cesium is ready & visible
+  useEffect(() => {
+    if (!cesiumReady || routeCesiumMode === 'opaque' || !pendingCameraTarget) return;
+    const engine = getGlobalCesiumEngine();
+    if (!engine.ready) return;
+
+    const target = pendingCameraTarget;
+    const timer = window.setTimeout(() => {
+      if (target.targetType === 'overview') {
+        engine.flyToOverview(1.2);
+      } else if (target.targetType === 'section') {
+        engine.flyToSection(target.targetId);
+      } else if (target.targetType === 'poi') {
+        engine.flyToPoi(target.targetId);
+      } else if (target.targetType === 'roamingStation') {
+        engine.flyToRoamingStation(target.targetId, 'aerial');
+      }
+      clearPendingCameraTarget();
+    }, 150);
+
+    return () => window.clearTimeout(timer);
+  }, [cesiumReady, routeCesiumMode, pendingCameraTarget, clearPendingCameraTarget]);
 
   return (
     <>

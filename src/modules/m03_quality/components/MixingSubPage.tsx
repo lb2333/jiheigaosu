@@ -245,6 +245,27 @@ export function MixingSubPage({
         </div>
 
         <div className="m03-filter-actions">
+          <div style={{ display: 'inline-flex', gap: 4, marginRight: 6 }}>
+            {[
+              { label: '全部', val: '' },
+              { label: '沥青', val: '沥青混合料' },
+              { label: '水泥混凝土', val: '水泥混凝土' },
+              { label: '水稳', val: '水泥稳定碎石' },
+            ].map((tab) => (
+              <button
+                key={tab.label}
+                type="button"
+                className={mixProdType === tab.val ? 'm03-btn-query' : 'dock-btn m03-btn-outline'}
+                style={{ padding: '4px 10px', fontSize: 12 }}
+                onClick={() => {
+                  setMixProdType(tab.val);
+                  setPage(1);
+                }}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
           <button
             type="button"
             className="m03-btn-query"

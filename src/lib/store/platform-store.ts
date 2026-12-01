@@ -6,6 +6,13 @@ export interface ToastItem {
   message: string;
 }
 
+export interface PendingCameraTarget {
+  targetType: 'overview' | 'section' | 'poi' | 'roamingStation';
+  targetId: string;
+  label: string;
+  nonce: number;
+}
+
 export interface ModalStatItem {
   label: string;
   value: string;
@@ -63,6 +70,7 @@ export interface P1LayersState {
   pois: boolean;
   sections: boolean;
   route: boolean;
+  envDevices: boolean;
 }
 
 export interface MeasureBridgeState {
@@ -107,6 +115,7 @@ interface PlatformStoreState {
   cesiumMode: CesiumMode;
   cesiumReady: boolean;
   selectedPoiId: string;
+  selectedEnvStationId: string | null;
   poiDetailVisible: boolean;
   p1Layers: P1LayersState;
   measureBridge: MeasureBridgeState;
@@ -114,15 +123,19 @@ interface PlatformStoreState {
   cmdkOpen: boolean;
   modal: ModalState;
   toasts: ToastItem[];
+  pendingCameraTarget: PendingCameraTarget | null;
   hydrated: boolean;
 
   hydrateSession: () => void;
+  requestCameraTarget: (target: Omit<PendingCameraTarget, 'nonce'>) => void;
+  clearPendingCameraTarget: () => void;
   setActiveSectionId: (secId: string | null) => void;
   toggleSectionId: (secId: string) => string | null;
   setSelectedDate: (date: string) => void;
   setCesiumMode: (mode: CesiumMode) => void;
   setCesiumReady: (ready: boolean) => void;
   setSelectedPoiId: (poiId: string) => void;
+  setSelectedEnvStationId: (stationId: string | null) => void;
   setPoiDetailVisible: (visible: boolean) => void;
   toggleP1Layer: (key: keyof P1LayersState) => void;
   patchMeasureBridge: (partial: Partial<MeasureBridgeState>) => void;
@@ -157,6 +170,7 @@ export const usePlatformStore = create<PlatformStoreState>((set, get) => ({
   cesiumMode: 'interactive',
   cesiumReady: false,
   selectedPoiId: 'bridgeA',
+  selectedEnvStationId: null,
   poiDetailVisible: true,
   p1Layers: {
     satellite: false,
@@ -166,13 +180,25 @@ export const usePlatformStore = create<PlatformStoreState>((set, get) => ({
     pois: true,
     sections: true,
     route: true,
+    envDevices: true,
   },
   measureBridge: { ...DEFAULT_MEASURE_BRIDGE },
   aiDrawerOpen: false,
   cmdkOpen: false,
   modal: { open: false, title: '' },
   toasts: [],
+  pendingCameraTarget: null,
   hydrated: false,
+
+  requestCameraTarget: (target) =>
+    set({
+      pendingCameraTarget: {
+        ...target,
+        nonce: Date.now() + Math.random(),
+      },
+    }),
+
+  clearPendingCameraTarget: () => set({ pendingCameraTarget: null }),
 
   hydrateSession: () => {
     if (typeof window === 'undefined' || get().hydrated) return;
@@ -243,6 +269,7 @@ export const usePlatformStore = create<PlatformStoreState>((set, get) => ({
   setCesiumMode: (mode) => set({ cesiumMode: mode }),
   setCesiumReady: (ready) => set({ cesiumReady: ready }),
   setSelectedPoiId: (poiId) => set({ selectedPoiId: poiId, poiDetailVisible: true }),
+  setSelectedEnvStationId: (stationId) => set({ selectedEnvStationId: stationId }),
   setPoiDetailVisible: (visible) => set({ poiDetailVisible: visible }),
 
   toggleP1Layer: (key) => {
@@ -300,6 +327,7 @@ export const usePlatformStore = create<PlatformStoreState>((set, get) => ({
       activeSectionId: null,
       selectedDate: '2026-11-25',
       selectedPoiId: 'bridgeA',
+      selectedEnvStationId: null,
       poiDetailVisible: true,
       p1Layers: {
         satellite: false,
@@ -309,6 +337,7 @@ export const usePlatformStore = create<PlatformStoreState>((set, get) => ({
         pois: true,
         sections: true,
         route: true,
+        envDevices: true,
       },
       measureBridge: { ...DEFAULT_MEASURE_BRIDGE },
       modal: { open: false, title: '' },

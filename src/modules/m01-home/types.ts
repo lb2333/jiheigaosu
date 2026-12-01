@@ -72,6 +72,34 @@ export interface ApiTopic {
   summaries: Array<{ title: string; desc: string }>;
 }
 
+export interface ApiEnvStation {
+  id: string;
+  name: string;
+  deviceType: string;
+  sectionId: string;
+  sectionName: string;
+  facilityName: string;
+  stake: string;
+  status: string;
+  lon: number;
+  lat: number;
+  alt: number;
+  hourRainMm: number | null;
+  dayRainMm: number | null;
+  thresholdMmH: number;
+  rain6hSeries: Array<{ time: string; rainMm: number }>;
+  reportedAt: string;
+}
+
+export interface ApiEnvWarning {
+  id: string;
+  title: string;
+  sectionLabel: string;
+  facilityLabel: string;
+  triggerVal: string;
+  status: string;
+}
+
 export interface FocusGroup {
   id: string;
   title: string;

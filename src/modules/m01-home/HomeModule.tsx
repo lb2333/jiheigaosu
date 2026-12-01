@@ -10,6 +10,8 @@ import {
 } from '@/lib/modules/platform-data';
 import { DATE_PRESETS } from '@/lib/modules/registry';
 import type {
+  ApiEnvStation,
+  ApiEnvWarning,
   ApiFocusRow,
   ApiMilestone,
   ApiPoi,
@@ -48,6 +50,8 @@ export function HomeModule({ subPageId }: { subPageId: string }) {
     focusItems?: ApiFocusRow[];
     milestoneNodes?: ApiMilestone[];
     showcaseTopics?: ApiTopic[];
+    envStations?: ApiEnvStation[];
+    envWarnings?: ApiEnvWarning[];
   }>(`/api/home/overview?date=${encodeURIComponent(selectedDate)}`, { staleTimeMs: 15_000 });
 
   const sections = overviewData?.workSections ?? [];
@@ -55,6 +59,8 @@ export function HomeModule({ subPageId }: { subPageId: string }) {
   const focusRows = overviewData?.focusItems ?? [];
   const milestones = overviewData?.milestoneNodes ?? [];
   const topics = overviewData?.showcaseTopics ?? [];
+  const envStations = overviewData?.envStations ?? [];
+  const envWarnings = overviewData?.envWarnings ?? [];
 
   useEffect(() => {
     setCesiumMode(subPageId === 'milestone' ? 'opaque' : 'interactive');
@@ -134,6 +140,8 @@ export function HomeModule({ subPageId }: { subPageId: string }) {
       activeSec={activeSec}
       activePoi={activePoi}
       focusGroups={focusGroups}
+      envStations={envStations}
+      envWarnings={envWarnings}
       datePreset={datePreset}
     />
   );

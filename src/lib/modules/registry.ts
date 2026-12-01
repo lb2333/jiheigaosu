@@ -55,11 +55,13 @@ export const MODULE_REGISTRY: ModuleDef[] = [
     showInTopNav: true,
     subPages: [
       { id: 'overview', name: '质量总览', cesiumMode: 'opaque' },
-      { id: 'lab', name: '实验室', cesiumMode: 'opaque' },
-      { id: 'mixing', name: '拌合站', cesiumMode: 'opaque' },
-      { id: 'pavement', name: '路面质量', cesiumMode: 'opaque' },
       { id: 'beamYard', name: '智慧梁场', cesiumMode: 'opaque' },
-      { id: 'issues', name: '质量问题与整改', cesiumMode: 'opaque' },
+      { id: 'mixing', name: '拌合站', cesiumMode: 'opaque' },
+      { id: 'pavement', name: '摊铺碾压', cesiumMode: 'opaque' },
+      { id: 'lab', name: '试验室', cesiumMode: 'opaque' },
+      { id: 'spectrum', name: '沥青光谱检测', cesiumMode: 'opaque' },
+      { id: 'issues', name: '质量预警', cesiumMode: 'opaque' },
+      { id: 'trace', name: '质量追溯', cesiumMode: 'opaque' },
     ],
   },
   {
@@ -76,10 +78,21 @@ export const MODULE_REGISTRY: ModuleDef[] = [
     ],
   },
   {
-    id: 'pingan',
-    name: '平百创建',
+    id: 'environment',
+    name: '环境监测',
     mode: 'native',
     showInTopNav: true,
+    subPages: [
+      { id: 'monitor', name: '沿线环境监测', cesiumMode: 'interactive' },
+      { id: 'warning', name: '灾害天气预警', cesiumMode: 'opaque' },
+      { id: 'inspection', name: '核查整改', cesiumMode: 'opaque' },
+    ],
+  },
+  {
+    id: 'pingan',
+    name: '平安百年品质工程',
+    mode: 'native',
+    showInTopNav: false,
     subPages: [
       { id: 'showcase', name: '项目展示', cesiumMode: 'opaque' },
       { id: 'topics', name: '专题管理', cesiumMode: 'opaque' },
@@ -109,6 +122,7 @@ export const MODULE_REGISTRY: ModuleDef[] = [
       { id: 'patrol', name: '视频巡查', cesiumMode: 'opaque' },
       { id: 'playback', name: '历史录像', cesiumMode: 'opaque' },
       { id: 'airground', name: '空地联动', cesiumMode: 'opaque' },
+      { id: 'ai_analysis', name: '智能判读', cesiumMode: 'opaque' },
     ],
   },
   {
@@ -183,7 +197,7 @@ export const MODULE_REGISTRY: ModuleDef[] = [
   },
   {
     id: 'traffic',
-    name: '施工保通与交通组织',
+    name: '施工保通管理',
     mode: 'native',
     showInTopNav: true,
     subPages: [

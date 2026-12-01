@@ -144,4 +144,6 @@ export type QualitySubPageId =
   | 'mixing'
   | 'pavement'
   | 'beamYard'
-  | 'issues';
+  | 'spectrum'
+  | 'issues'
+  | 'trace';

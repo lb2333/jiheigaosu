@@ -354,6 +354,13 @@ export function TasksSubPage({
           <button
             type="button"
             className="m09-btn"
+            onClick={() => setShowPreflight(true)}
+          >
+            <ShieldCheck size={13} /> 设备资源与检查清单
+          </button>
+          <button
+            type="button"
+            className="m09-btn"
             onClick={() => setShowNewTask(true)}
           >
             + 新建巡检任务

@@ -435,6 +435,7 @@ function createLocalDarkImageryProvider(Cesium: any) {
 
 export interface CesiumCallbacks {
   onPoiClick?: (poiId: string) => void;
+  onEnvStationClick?: (stationId: string) => void;
   onSectionClick?: (secId: string) => void;
   onDirectionClick?: (dir: 'start' | 'end') => void;
   onAssetClick?: (asset: HighwayAssetItem) => void;
@@ -1348,9 +1349,21 @@ export class JiheiCesiumEngine {
     showRoute?: boolean;
     showSections?: boolean;
     showPois?: boolean;
+    showEnvDevices?: boolean;
+    envPinFullName?: boolean;
     activeSectionId?: string | null;
     activePoiId?: string;
+    activeEnvStationId?: string | null;
     poiObjects?: Record<string, { id: string; name: string; icon: string }>;
+    envStations?: Array<{
+      id: string;
+      name: string;
+      deviceType: string;
+      status: string;
+      lon: number;
+      lat: number;
+      alt: number;
+    }>;
     icons?: Record<string, string>;
     showViewpoint?: boolean;
     roamingStationId?: string;
@@ -1424,6 +1437,23 @@ export class JiheiCesiumEngine {
           geo.lon,
           geo.lat,
           geo.alt
+        );
+      });
+    }
+
+    if (config.showEnvDevices && config.envStations?.length) {
+      config.envStations.forEach((st) => {
+        const isActive = config.activeEnvStationId === st.id ? 'active' : '';
+        const isExceed = st.status === '超限' ? 'exceed' : st.status === '离线' ? 'offline' : '';
+        const badgeTitle = config.envPinFullName || st.status === '超限' ? st.name : st.deviceType;
+        addPin(
+          `<button type="button" class="env-pin ${isExceed} ${isActive}" data-env-station="${st.id}" title="${st.name}">
+            <span class="env-pin-dot"></span>
+            <span>${badgeTitle}</span>
+          </button>`,
+          st.lon - 0.045,
+          st.lat + 0.012,
+          (st.alt || 220) + 45
         );
       });
     }
@@ -1599,6 +1629,11 @@ export class JiheiCesiumEngine {
         const poiEl = target.closest<HTMLElement>('[data-poi]');
         if (poiEl?.dataset.poi) {
           this.callbacks.onPoiClick?.(poiEl.dataset.poi);
+          return;
+        }
+        const envEl = target.closest<HTMLElement>('[data-env-station]');
+        if (envEl?.dataset.envStation) {
+          this.callbacks.onEnvStationClick?.(envEl.dataset.envStation);
           return;
         }
         const secEl = target.closest<HTMLElement>('[data-map-sec]');

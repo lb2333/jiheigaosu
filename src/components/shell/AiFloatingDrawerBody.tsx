@@ -1,12 +1,21 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { DefaultChatTransport, type UIMessage } from 'ai';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import {
+  DefaultChatTransport,
+  lastAssistantMessageIsCompleteWithApprovalResponses,
+  type UIMessage,
+} from 'ai';
 import { useChat } from '@ai-sdk/react';
-import { Send } from 'lucide-react';
+import { Send, Square } from 'lucide-react';
 import { usePlatformStore } from '@/lib/store/platform-store';
-import { getGlobalCesiumEngine } from '@/lib/cesium/engine';
+import type { AiModelOption } from '@/lib/ai/provider';
+import { DRAWER_QUICK_PROMPTS } from '@/lib/ai/quick-prompts';
+import { isValidPlatformRoute } from '@/lib/ai/route-catalog';
+import { AI_MODEL_STORAGE_KEY, ModelSelector } from '@/modules/m16-ai/components/ModelSelector';
+import { speakChineseText, stopSpeaking, VoiceControlBar } from '@/modules/m16-ai/components/VoiceControlBar';
+import { AiMessageRenderer } from '@/modules/m16-ai/components/AiMessageRenderer';
 
 const WELCOME_MESSAGES: UIMessage[] = [
   {
@@ -15,42 +24,106 @@ const WELCOME_MESSAGES: UIMessage[] = [
     parts: [
       {
         type: 'text',
-        text: '您好！我是 G1211吉黑高速建设平台 AI 助手（已接入 PostgreSQL 实时台账）。您可以查询工区进度、关键节点，或指令我联动三维视角与业务模块。',
+        text: '您好！我是 G1211吉黑高速建设平台 AI 助手（已接入全业务 PostgreSQL 台账与安全确认门禁）。支持跨模块全景穿透、智能预警、四大专项分析及安全模块跳转。',
       },
     ],
   },
 ];
 
-const QUICK_PROMPTS = [
-  { label: '二工区进度', q: '二工区当前进度如何？' },
-  { label: '桥梁示例A', q: '桥梁示例A建设详情并飞抵查看' },
-  { label: '本月关键节点', q: '本月有哪些关键节点？' },
-  { label: '切换里程碑对比', q: '打开建设里程碑对比' },
-];
-
 /** Lazy-loaded AI chat body mounted only after the drawer has been opened. */
 export function AiFloatingDrawerBody() {
+  const pathname = usePathname();
   const router = useRouter();
   const [input, setInput] = useState('');
+  const [models, setModels] = useState<AiModelOption[]>([]);
+  const [selectedModelId, setSelectedModelId] = useState<string>('qwen4-max');
+  const [autoSpeak, setAutoSpeak] = useState(false);
+  const [speechRate, setSpeechRate] = useState(1.05);
+  const [isSpeaking, setIsSpeaking] = useState(false);
 
+  const activeSectionId = usePlatformStore((s) => s.activeSectionId);
+  const cesiumMode = usePlatformStore((s) => s.cesiumMode);
   const setActiveSectionId = usePlatformStore((s) => s.setActiveSectionId);
   const setSelectedPoiId = usePlatformStore((s) => s.setSelectedPoiId);
+  const setPoiDetailVisible = usePlatformStore((s) => s.setPoiDetailVisible);
+  const requestCameraTarget = usePlatformStore((s) => s.requestCameraTarget);
+  const showToast = usePlatformStore((s) => s.showToast);
+
+  const selectedModelRef = useRef(selectedModelId);
+  const activeSectionRef = useRef(activeSectionId);
+  const scrollEndRef = useRef<HTMLDivElement | null>(null);
+  selectedModelRef.current = selectedModelId;
+  activeSectionRef.current = activeSectionId;
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const saved = window.localStorage.getItem(AI_MODEL_STORAGE_KEY);
+      if (saved) setSelectedModelId(saved);
+    }
+    fetch('/api/ai/provider-info')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d) return;
+        if (Array.isArray(d.models)) setModels(d.models);
+        if (typeof window !== 'undefined' && !window.localStorage.getItem(AI_MODEL_STORAGE_KEY) && d.defaultModelId) {
+          setSelectedModelId(d.defaultModelId);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const transport = useMemo(
     () =>
       new DefaultChatTransport({
         api: '/api/ai/chat',
-        body: { scenario: 'drawer' },
+        body: () => ({
+          scenario: 'drawer',
+          modelId: selectedModelRef.current,
+          activeSectionId: activeSectionRef.current,
+        }),
       }),
     []
   );
 
-  const { messages, sendMessage, status } = useChat({
+  const { messages, sendMessage, stop, addToolApprovalResponse, status, error } = useChat({
     transport,
     messages: WELCOME_MESSAGES,
+    sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses,
   });
 
   const isBusy = status === 'submitted' || status === 'streaming';
+
+  useEffect(() => {
+    scrollEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [messages.length, isBusy]);
+
+  function flyToTarget(
+    targetType: 'overview' | 'section' | 'poi' | 'roamingStation',
+    targetId: string,
+    label: string
+  ) {
+    if (targetType === 'overview') {
+      setActiveSectionId(null);
+    } else if (targetType === 'section') {
+      setActiveSectionId(targetId);
+    } else if (targetType === 'poi') {
+      setSelectedPoiId(targetId);
+      setPoiDetailVisible(true);
+    }
+
+    requestCameraTarget({ targetType, targetId, label });
+
+    const needRedirect =
+      cesiumMode === 'opaque' ||
+      (!pathname?.startsWith('/home/overview') && !pathname?.startsWith('/home/roaming'));
+
+    if (needRedirect) {
+      router.push('/home/overview');
+      showToast(`已切换至三维沙盘并飞抵：${label}`);
+    } else {
+      showToast(`已联动切换三维视角：${label}`);
+    }
+  }
 
   useEffect(() => {
     const last = messages[messages.length - 1];
@@ -58,75 +131,92 @@ export function AiFloatingDrawerBody() {
     for (const part of last.parts) {
       if (part.type.startsWith('tool-') && 'output' in part && part.output && typeof part.output === 'object') {
         const out = part.output as Record<string, unknown>;
-        if (out.clientAction === 'flyCesium') {
-          const ces = getGlobalCesiumEngine();
-          if (out.targetType === 'section' && typeof out.targetId === 'string') {
-            setActiveSectionId(out.targetId);
-            if (ces.ready) ces.flyToSection(out.targetId);
-          } else if (out.targetType === 'poi' && typeof out.targetId === 'string') {
-            setSelectedPoiId(out.targetId);
-            if (ces.ready) ces.flyToPoi(out.targetId);
-          }
-        } else if (out.clientAction === 'navigateModule' && typeof out.moduleId === 'string') {
-          router.push(`/${out.moduleId}/${typeof out.subPageId === 'string' ? out.subPageId : 'overview'}`);
+        if (out.clientAction === 'flyCesium' && typeof out.targetId === 'string') {
+          flyToTarget(
+            out.targetType as 'overview' | 'section' | 'poi' | 'roamingStation',
+            out.targetId,
+            String(out.label ?? out.targetId)
+          );
         }
       }
     }
-  }, [messages, router, setActiveSectionId, setSelectedPoiId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages]);
 
   function handleSend(text: string) {
     const trimmed = text.trim();
     if (!trimmed || isBusy) return;
-    // Quick local intent navigation for immediate twin responsiveness
-    if (trimmed.includes('里程碑')) router.push('/home/milestone');
-    else if (trimmed.includes('二工区')) {
-      setActiveSectionId('sec2');
-      const ces = getGlobalCesiumEngine();
-      if (ces.ready) ces.flyToSection('sec2');
-    } else if (trimmed.includes('桥梁')) {
-      setSelectedPoiId('bridgeA');
-      const ces = getGlobalCesiumEngine();
-      if (ces.ready) ces.flyToPoi('bridgeA');
-    }
     sendMessage({ text: trimmed });
   }
 
   return (
     <>
+      <div className="px-3 py-1.5 border-b border-sky-400/20 flex flex-wrap items-center justify-between gap-2 bg-[#061838]/70">
+        <ModelSelector
+          compact
+          models={models}
+          value={selectedModelId}
+          onChange={setSelectedModelId}
+        />
+        <VoiceControlBar
+          compact
+          autoSpeak={autoSpeak}
+          onToggleAutoSpeak={() => setAutoSpeak((v) => !v)}
+          speechRate={speechRate}
+          onChangeSpeechRate={setSpeechRate}
+          isSpeaking={isSpeaking}
+          onStopSpeaking={() => {
+            stopSpeaking();
+            setIsSpeaking(false);
+          }}
+          onTranscriptFinal={handleSend}
+        />
+      </div>
+
       <div className="ai-messages" id="aiMessages">
         {messages.map((m) => (
-          <div key={m.id} className={`ai-msg ${m.role === 'user' ? 'user' : 'bot'}`}>
-            {m.parts.map((part, idx) => {
-              if (part.type === 'text') {
-                return (
-                  <div key={`${m.id}-${idx}`} className="whitespace-pre-wrap">
-                    {part.text}
-                  </div>
-                );
-              }
-              if (part.type.startsWith('tool-')) {
-                return (
-                  <div
-                    key={`${m.id}-${idx}`}
-                    className="mt-1.5 px-2 py-1 rounded bg-sky-950/80 border border-cyan-400/35 text-[11px] text-cyan-200"
-                  >
-                    已调用工程工具：{part.type.replace('tool-', '')}
-                  </div>
-                );
-              }
-              return null;
-            })}
-          </div>
+          <AiMessageRenderer
+            key={m.id}
+            message={m}
+            actions={{
+              compact: true,
+              onNavigate: (href) => {
+                if (isValidPlatformRoute(href)) router.push(href);
+              },
+              onFlyCesium: flyToTarget,
+              onSpeakText: (txt) => {
+                speakChineseText(txt, {
+                  rate: speechRate,
+                  onStart: () => setIsSpeaking(true),
+                  onEnd: () => setIsSpeaking(false),
+                });
+              },
+              onApproveTool: (approvalId, approved) =>
+                addToolApprovalResponse({
+                  id: approvalId,
+                  approved,
+                  reason: approved ? '操作员人工确认执行' : '操作员拒绝执行',
+                }),
+              onAskPrompt: handleSend,
+            }}
+          />
         ))}
+        {error ? (
+          <div className="ai-msg bot" style={{ color: '#fca5a5' }}>
+            AI 服务暂时无法响应（{error.message?.slice(0, 80) || '网络或登录状态异常'}），请刷新页面或切换本地引擎重试。
+          </div>
+        ) : null}
+        <div ref={scrollEndRef} />
       </div>
 
       <div className="ai-quick-prompts" id="aiQuickPrompts">
-        {QUICK_PROMPTS.map((p) => (
+        {DRAWER_QUICK_PROMPTS.map((p) => (
           <button
-            key={p.label}
+            key={p.id}
             type="button"
+            title={p.prompt}
             className="ai-chip"
-            onClick={() => handleSend(p.q)}
+            onClick={() => handleSend(p.prompt)}
           >
             {p.label}
           </button>
@@ -147,12 +237,19 @@ export function AiFloatingDrawerBody() {
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="输入工程问题或指令，如“二工区进度如何”..."
+          placeholder="输入工程问题或指令，如“穿透二工区全景”..."
         />
-        <button type="submit" className="dock-btn primary" id="aiSendBtn" disabled={isBusy}>
-          <Send size={12} />
-          <span>{isBusy ? '研判中' : '发送'}</span>
-        </button>
+        {isBusy ? (
+          <button type="button" className="dock-btn" onClick={() => stop()}>
+            <Square size={12} />
+            <span>停止</span>
+          </button>
+        ) : (
+          <button type="submit" className="dock-btn primary" id="aiSendBtn">
+            <Send size={12} />
+            <span>发送</span>
+          </button>
+        )}
       </form>
     </>
   );
