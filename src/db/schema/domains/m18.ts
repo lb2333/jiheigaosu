@@ -145,3 +145,28 @@ export const envInspectionIssues = pgTable(
   },
   (t) => [index('m18_insp_sec_status_idx').on(t.sectionId, t.status, t.sortOrder)]
 );
+
+/**
+ * 18-4 沿线天气过程记录与天气汇报单表
+ */
+export const envWeatherReports = pgTable(
+  'env_weather_reports',
+  {
+    id: text('id').primaryKey(), // WTR-20261125-01
+    reportDate: text('report_date').notNull(), // 2026-11-25
+    periodLabel: text('period_label').notNull(), // 14:00 加密过程汇报
+    sectionScope: text('section_scope').notNull(), // 二工区 / 全线
+    tempRangeC: text('temp_range_c').notNull(), // -2.4 ~ +1.8 ℃
+    rainfallMm: doublePrecision('rainfall_mm').notNull().default(0),
+    visibilityKm: doublePrecision('visibility_km').notNull().default(10),
+    windLevel: text('wind_level').notNull(), // 东北风 4 级
+    weatherSummary: text('weather_summary').notNull(),
+    trafficLinkTip: text('traffic_link_tip').notNull().default(''),
+    progressLinkTip: text('progress_link_tip').notNull().default(''),
+    reporter: text('reporter').notNull(),
+    status: text('status').$type<'已发布' | '过程跟踪中'>().notNull().default('已发布'),
+    sortOrder: integer('sort_order').notNull().default(0),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index('m18_wtr_date_sort_idx').on(t.reportDate, t.sortOrder)]
+);

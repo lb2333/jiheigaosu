@@ -705,7 +705,7 @@ export function PlanSubpage() {
                 onClick={() => {
                   const secId = assocModalNode.sectionId || 'sec2';
                   setAssocModalNode(null);
-                  router.push(`/progress/bim_a?sectionId=${secId}&objectId=bridgeA`);
+                  router.push(`/progress/bim?sectionId=${secId}&objectId=bridgeA`);
                 }}
               >
                 进入三维 BIM 进度模拟

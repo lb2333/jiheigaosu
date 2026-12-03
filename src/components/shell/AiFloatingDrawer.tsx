@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { usePathname, useRouter } from 'next/navigation';
 import { X } from 'lucide-react';
+import { getRouteMeta } from '@/lib/ai/route-catalog';
 import { usePlatformStore } from '@/lib/store/platform-store';
 
 const AiFloatingDrawerBody = dynamic(
@@ -12,7 +13,7 @@ const AiFloatingDrawerBody = dynamic(
     ssr: false,
     loading: () => (
       <div className="ai-messages flex items-center justify-center py-8 text-xs text-sky-200/80">
-        正在加载智能 AI 对话模块...
+        正在加载智能工程体对话模块...
       </div>
     ),
   }
@@ -29,7 +30,43 @@ export function AiFloatingDrawer() {
   const router = useRouter();
   const aiDrawerOpen = usePlatformStore((s) => s.aiDrawerOpen);
   const setAiDrawerOpen = usePlatformStore((s) => s.setAiDrawerOpen);
+  const activeSectionId = usePlatformStore((s) => s.activeSectionId);
+  const selectedPoiId = usePlatformStore((s) => s.selectedPoiId);
+  const setAiPageContext = usePlatformStore((s) => s.setAiPageContext);
+  const aiUnreadPatrolCount = usePlatformStore((s) => s.aiUnreadPatrolCount);
+  const setAiUnreadPatrolCount = usePlatformStore((s) => s.setAiUnreadPatrolCount);
   const [hasOpened, setHasOpened] = useState(false);
+
+  // Continuously sync current business page context for Agent awareness
+  useEffect(() => {
+    if (!pathname || pathname.startsWith('/ai')) return;
+    const meta = getRouteMeta(pathname);
+    if (!meta) return;
+    setAiPageContext({
+      pathname,
+      moduleId: meta.moduleId,
+      subPageId: meta.subPageId,
+      moduleName: meta.moduleName,
+      subPageName: meta.subPageName,
+      activeSectionId,
+      selectedEntity:
+        meta.moduleId === 'home' && selectedPoiId
+          ? { type: 'poi', id: selectedPoiId, label: selectedPoiId }
+          : null,
+    });
+  }, [pathname, activeSectionId, selectedPoiId, setAiPageContext]);
+
+  // Fetch unread proactive patrol badge count once on shell mount
+  useEffect(() => {
+    fetch('/api/ai/patrol?limit=8')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && typeof d.unreadCount === 'number') {
+          setAiUnreadPatrolCount(d.unreadCount);
+        }
+      })
+      .catch(() => {});
+  }, [setAiUnreadPatrolCount]);
 
   useEffect(() => {
     if (aiDrawerOpen) {
@@ -46,14 +83,26 @@ export function AiFloatingDrawer() {
       <div className="floating-br">
         <button
           type="button"
-          className="ai-fab"
+          className="ai-fab relative"
           id="aiFabBtn"
-          title="打开智能工程AI助手"
+          title={
+            aiUnreadPatrolCount > 0
+              ? `打开智能工程体（${aiUnreadPatrolCount} 条未读主动巡检简报）`
+              : '打开智能工程AI助手'
+          }
           onMouseEnter={preloadDrawerBody}
           onFocus={preloadDrawerBody}
           onClick={() => setAiDrawerOpen(!aiDrawerOpen)}
         >
-          <span className="ai-fab-label">AI助手</span>
+          {aiUnreadPatrolCount > 0 && (
+            <span
+              className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-[#051226] text-[10px] font-bold font-mono flex items-center justify-center shadow"
+              aria-label="未读主动巡检提醒"
+            >
+              {aiUnreadPatrolCount}
+            </span>
+          )}
+          <span className="ai-fab-label">AI智能体</span>
           <span className="ai-fab-avatar">
             <svg width="26" height="26" viewBox="0 0 36 36" fill="none">
               <line x1="18" y1="4" x2="18" y2="9" stroke="#7dd3fc" strokeWidth="2.2" strokeLinecap="round" />
@@ -72,9 +121,20 @@ export function AiFloatingDrawer() {
         <div className="modal-header ai-drawer-header">
           <div className="panel-title-group ai-drawer-title-group">
             <span className="panel-accent-bar" />
-            <span className="panel-title">吉黑高速 · 智能AI助手</span>
+            <span className="panel-title">AI 工程智能体</span>
           </div>
           <div className="ai-drawer-actions">
+            <button
+              type="button"
+              className="ai-workbench-btn"
+              id="aiCenterBtn"
+              onClick={() => {
+                setAiDrawerOpen(false);
+                router.push('/ai/center');
+              }}
+            >
+              巡检中心{aiUnreadPatrolCount > 0 ? `(${aiUnreadPatrolCount})` : ''}
+            </button>
             <button
               type="button"
               className="ai-workbench-btn"
@@ -84,7 +144,7 @@ export function AiFloatingDrawer() {
                 router.push('/ai/exhibition');
               }}
             >
-              进入 AI 助手全屏工作台
+              全屏工作台
             </button>
             <button
               type="button"

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getGlobalCesiumEngine } from '@/lib/cesium/engine';
+import { DataOriginBadge } from '@/components/ui/DataOriginBadge';
 import { usePlatformStore } from '@/lib/store/platform-store';
 import { AlgorithmSubPage } from './components/AlgorithmSubPage';
 import { FeedbackSubPage } from './components/FeedbackSubPage';
@@ -69,6 +70,24 @@ export function SpeedModule({ subPageId }: { subPageId: string }) {
 
   return (
     <section id="moduleStageHost" className={stageClass}>
+      {!isInteractive ? (
+        <div className="px-4 pt-2.5 pb-1 flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs text-sky-200/85">
+            <strong className="text-cyan-300">07 智慧提速专题</strong>
+            <span className="ml-2">区分实际车速 / 算法建议速度 / 审核状态 / 已发布限速；设备发布统一归口信息发布模块</span>
+          </span>
+          <div className="flex items-center gap-2">
+            <DataOriginBadge kind="simulated" label="区分实际回放与模拟演示" />
+            <button
+              type="button"
+              className="dock-btn"
+              onClick={() => router.push('/publish/receipts')}
+            >
+              查看信息发布回执
+            </button>
+          </div>
+        </div>
+      ) : null}
       {subPageId === 'algorithm' ? (
         <AlgorithmSubPage
           activeSectionId={activeSectionId}

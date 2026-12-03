@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { LogOut, UserCheck } from 'lucide-react';
+import { Bot, LogOut, UserCheck } from 'lucide-react';
 import { MODULE_REGISTRY } from '@/lib/modules/registry';
 import { preloadModule } from '@/components/shell/ModuleStageLoader';
 import { usePlatformStore } from '@/lib/store/platform-store';
@@ -60,7 +60,7 @@ export function TopHeader({
         </svg>
         <div className="brand-text">
           <span className="brand-title">G1211吉黑高速明水至北安段</span>
-          <span className="brand-subtitle">工程建设项目综合管理平台</span>
+          <span className="brand-subtitle">明北项目展厅综合管理平台</span>
         </div>
       </div>
 
@@ -68,44 +68,62 @@ export function TopHeader({
         {topMods.map((m) => {
           const defaultSub = m.subPages[0]?.id ?? 'overview';
           const isActive = currentModId === m.id;
+          const isReserved = m.id === 'operations';
           return (
             <Link
               key={m.id}
               href={`/${m.id}/${defaultSub}`}
-              className={`main-nav-item ${isActive ? 'active' : ''}`}
+              title={`${m.code} ${m.name}`}
+              className={`main-nav-item ${isActive ? 'active' : ''} ${isReserved ? 'ops-reserved' : ''}`}
               data-mod={m.id}
               onMouseEnter={() => preloadModule(m.id)}
               onFocus={() => preloadModule(m.id)}
             >
-              {m.name}
+              {m.shortName ?? m.name}
             </Link>
           );
         })}
       </nav>
 
-      {userName ? (
-        <div className="ml-auto flex items-center gap-1.5 shrink-0">
-          <span
-            title={userRole ? `${userName} [${userRole}]` : userName}
-            className="hidden min-[1660px]:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] bg-slate-950/70 border border-sky-300/25 text-sky-100 whitespace-nowrap"
-          >
-            <UserCheck size={12} className="text-sky-300 shrink-0" />
-            <span>{userName.replace(/\s*[（(][^）)]*[）)]\s*/g, '').trim() || userName}</span>
-            {userRole ? (
-              <span className="text-sky-300/90 font-semibold">· {userRole}</span>
-            ) : null}
-          </span>
-          <button
-            type="button"
-            onClick={handleSignOut}
-            title="退出登录"
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] border border-sky-300/25 bg-slate-950/65 text-sky-200 hover:border-sky-300/65 hover:text-white cursor-pointer whitespace-nowrap"
-          >
-            <LogOut size={12} />
-            <span className="hidden sm:inline">退出</span>
-          </button>
-        </div>
-      ) : null}
+      <div className="ml-auto flex items-center gap-1.5 shrink-0">
+        <Link
+          id="topAiWorkbenchBtn"
+          href="/ai/exhibition"
+          title="12. AI 小助手工作台（展厅讲解 / 管理研判 / 一线办理）"
+          onMouseEnter={() => preloadModule('ai')}
+          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] border whitespace-nowrap transition ${
+            currentModId === 'ai'
+              ? 'border-cyan-300/80 bg-cyan-500/25 text-white font-semibold'
+              : 'border-cyan-400/35 bg-slate-950/70 text-cyan-200 hover:border-cyan-300/70 hover:text-white'
+          }`}
+        >
+          <Bot size={12} className="text-cyan-300 shrink-0" />
+          <span>AI助手</span>
+        </Link>
+        {userName ? (
+          <>
+            <span
+              title={userRole ? `${userName} [${userRole}]` : userName}
+              className="hidden min-[1660px]:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] bg-slate-950/70 border border-sky-300/25 text-sky-100 whitespace-nowrap"
+            >
+              <UserCheck size={12} className="text-sky-300 shrink-0" />
+              <span>{userName.replace(/\s*[（(][^）)]*[）)]\s*/g, '').trim() || userName}</span>
+              {userRole ? (
+                <span className="text-sky-300/90 font-semibold">· {userRole}</span>
+              ) : null}
+            </span>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              title="退出登录"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] border border-sky-300/25 bg-slate-950/65 text-sky-200 hover:border-sky-300/65 hover:text-white cursor-pointer whitespace-nowrap"
+            >
+              <LogOut size={12} />
+              <span className="hidden sm:inline">退出</span>
+            </button>
+          </>
+        ) : null}
+      </div>
     </header>
   );
 }

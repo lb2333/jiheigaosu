@@ -51,6 +51,15 @@ export function MixingSubPage({
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const sp = new URLSearchParams(window.location.search);
+    const t = sp.get('type');
+    if (t === 'asphalt') setMixProdType('沥青混合料');
+    else if (t === 'concrete') setMixProdType('水泥混凝土');
+    else if (t === 'stabilized') setMixProdType('水泥稳定碎石');
+  }, []);
+
+  useEffect(() => {
     setPage(1);
     setMixStation('');
   }, [activeSectionId]);
@@ -245,12 +254,12 @@ export function MixingSubPage({
         </div>
 
         <div className="m03-filter-actions">
-          <div style={{ display: 'inline-flex', gap: 4, marginRight: 6 }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginRight: 6 }}>
             {[
-              { label: '全部', val: '' },
-              { label: '沥青', val: '沥青混合料' },
-              { label: '水泥混凝土', val: '水泥混凝土' },
-              { label: '水稳', val: '水泥稳定碎石' },
+              { label: '全部专类', val: '' },
+              { label: '拌合站(沥青)', val: '沥青混合料' },
+              { label: '拌合站(水泥混凝土)', val: '水泥混凝土' },
+              { label: '拌合站(水稳)', val: '水泥稳定碎石' },
             ].map((tab) => (
               <button
                 key={tab.label}
@@ -265,6 +274,7 @@ export function MixingSubPage({
                 {tab.label}
               </button>
             ))}
+            <span className="text-[11px] text-sky-300/75 ml-1 hidden xl:inline">（分类保留原系统口径）</span>
           </div>
           <button
             type="button"

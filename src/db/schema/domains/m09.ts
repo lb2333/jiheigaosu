@@ -232,3 +232,79 @@ export const uavLiveEvents = pgTable(
   },
   (t) => [index('uav_live_events_task_idx').on(t.taskId, t.createdAt)]
 );
+
+export type MediaUsageTag = 'progress' | 'quality' | 'safety';
+
+/**
+ * 无人机统一影像成果表（跨进度/质量/安全一源多用，不重复取证）
+ */
+export const uavMediaAssets = pgTable(
+  'uav_media_assets',
+  {
+    id: text('id').primaryKey(), // UAV-MED-001
+    taskId: text('task_id').notNull(),
+    sectionId: text('section_id')
+      .notNull()
+      .references(() => workSections.id, { onDelete: 'cascade' }),
+    sectionName: text('section_name').notNull(),
+    stake: text('stake').notNull(),
+    location: text('location').notNull(),
+    capturedAt: text('captured_at').notNull(),
+    mediaType: text('media_type').$type<'照片' | '视频' | '航迹'>().notNull(),
+    fileName: text('file_name').notNull(),
+    previewImg: text('preview_img').notNull().default('/assets/corridor_aerial.jpg'),
+    usageTags: jsonb('usage_tags').$type<MediaUsageTag[]>().notNull().default(['safety']),
+    clarityStatus: text('clarity_status').$type<'清晰' | '局部模糊待补拍'>().notNull().default('清晰'),
+    coveragePct: doublePrecision('coverage_pct').notNull().default(98.5),
+    completenessStatus: text('completeness_status').$type<'完整' | '缺漏待补采'>().notNull().default('完整'),
+    linkedProgressNode: text('linked_progress_node').notNull().default(''),
+    linkedQualityBatch: text('linked_quality_batch').notNull().default(''),
+    linkedHazardId: text('linked_hazard_id').notNull().default(''),
+    sortOrder: integer('sort_order').notNull().default(0),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index('uav_media_sec_idx').on(t.sectionId, t.sortOrder),
+    index('uav_media_task_idx').on(t.taskId),
+  ]
+);
+
+/**
+ * 无人机巡检检查清单表（人 / 机 / 环 / 过程四类）
+ */
+export const uavChecklists = pgTable(
+  'uav_checklists',
+  {
+    id: text('id').primaryKey(), // CHK-01
+    category: text('category').$type<'施工人员' | '机械设施' | '作业环境' | '施工过程'>().notNull(),
+    itemName: text('item_name').notNull(),
+    isMandatory: boolean('is_mandatory').notNull().default(true),
+    evidenceReq: text('evidence_req').notNull(),
+    applicableScenes: jsonb('applicable_scenes').$type<string[]>().notNull().default([]),
+    sortOrder: integer('sort_order').notNull().default(0),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index('uav_checklist_cat_idx').on(t.category, t.sortOrder)]
+);
+
+/**
+ * 无人机智能判读算法适用性验证记录表
+ */
+export const uavAlgoValidations = pgTable(
+  'uav_algo_validations',
+  {
+    id: text('id').primaryKey(), // ALG-VAL-01
+    sceneName: text('scene_name').notNull(),
+    modelVersion: text('model_version').notNull(),
+    sampleCount: integer('sample_count').notNull().default(120),
+    precisionPct: doublePrecision('precision_pct').notNull().default(92.0),
+    recallPct: doublePrecision('recall_pct').notNull().default(89.5),
+    fieldVerifyResult: text('field_verify_result').notNull(),
+    optimizationNote: text('optimization_note').notNull().default(''),
+    retestDate: text('retest_date').notNull(),
+    status: text('status').$type<'已验证适用' | '优化复测中'>().notNull().default('已验证适用'),
+    sortOrder: integer('sort_order').notNull().default(0),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index('uav_algo_status_idx').on(t.status, t.sortOrder)]
+);

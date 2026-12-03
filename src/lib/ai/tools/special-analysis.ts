@@ -291,7 +291,7 @@ export async function runAnalyzeSpecialTopic(params: {
       '优先核查复检及不合格批次（见「检验与现场关联」），落实退场补供或降级处置；',
       '及时确认「待确认」备料日报并调度邻近料场余量平衡。',
     ],
-    jumpHref: '/material/inspect',
+    jumpHref: '/lifecycle/material-inspect',
     jumpLabel: '进入检验与备料缺口排查',
     _evidence: makeEvidence({
       sources: ['material_inventory_items', 'material_yards', 'material_reports', 'material_arrival_batches'],

@@ -11,22 +11,23 @@ const CDP_PORT = 19223;
 
 const ROUTES = [
   ['home', 'overview'], ['home', 'roaming'], ['home', 'milestone'], ['home', 'showcase'],
-  ['progress', 'overview'], ['progress', 'report'], ['progress', 'plan'], ['progress', 'bim_a'], ['progress', 'bim_b'],
-  ['quality', 'overview'], ['quality', 'beamYard'], ['quality', 'mixing'], ['quality', 'pavement'], ['quality', 'lab'], ['quality', 'spectrum'], ['quality', 'issues'], ['quality', 'trace'],
+  ['progress', 'overview'], ['progress', 'report'], ['progress', 'plan'], ['progress', 'bim'],
+  ['progress', 'measure-overview'], ['progress', 'measure-sections'], ['progress', 'measure-compare'], ['progress', 'measure-records'],
+  ['progress', 'site-media'],
+  ['quality', 'overview'], ['quality', 'beamYard'], ['quality', 'mixing'], ['quality', 'pavement'], ['quality', 'lab'], ['quality', 'spectrum'], ['quality', 'issues'], ['quality', 'trace'], ['quality', 'video'],
   ['safety', 'overview'], ['safety', 'risk'], ['safety', 'ai_alert'], ['safety', 'ledger'], ['safety', 'review'],
-  ['environment', 'monitor'], ['environment', 'warning'], ['environment', 'inspection'],
-  ['uav', 'overview'], ['uav', 'tasks'], ['uav', 'routes'], ['uav', 'live'], ['uav', 'hazards'], ['uav', 'reports'],
-  ['video', 'directory'], ['video', 'patrol'], ['video', 'playback'], ['video', 'airground'], ['video', 'ai_analysis'],
-  ['staff', 'org'], ['staff', 'attendance'],
-  ['machine', 'equipment'], ['machine', 'keyArchive'],
-  ['material', 'overview'], ['material', 'report'], ['material', 'yard'], ['material', 'inspect'],
-  ['measure', 'overview'], ['measure', 'sectionStats'], ['measure', 'physicalCompare'], ['measure', 'rawRecords'],
+  ['safety', 'uav-overview'], ['safety', 'uav-devices'], ['safety', 'uav-tasks'], ['safety', 'uav-checklist'], ['safety', 'uav-routes'], ['safety', 'uav-preflight'], ['safety', 'uav-live'], ['safety', 'uav-media'], ['safety', 'uav-ai'], ['safety', 'uav-algo-verify'], ['safety', 'uav-recheck'], ['safety', 'uav-reports'],
+  ['safety', 'video-directory'], ['safety', 'video-patrol'], ['safety', 'video-playback'], ['safety', 'video-airground'],
+  ['pingan', 'showcase'], ['pingan', 'topics'],
+  ['lifecycle', 'org'], ['lifecycle', 'attendance'], ['lifecycle', 'equipment'], ['lifecycle', 'key-archive'],
+  ['lifecycle', 'material-overview'], ['lifecycle', 'material-report'], ['lifecycle', 'material-yard'], ['lifecycle', 'material-inspect'],
   ['speed', 'traffic'], ['speed', 'algorithm'], ['speed', 'strategy'], ['speed', 'feedback'], ['speed', 'replay'],
   ['publish', 'overview'], ['publish', 'templates'], ['publish', 'review'], ['publish', 'plans'], ['publish', 'receipts'],
   ['traffic', 'scheme'], ['traffic', 'monitor'], ['traffic', 'los'], ['traffic', 'speed'], ['traffic', 'patrol'], ['traffic', 'feedback'],
-  ['blacksoil', 'overview'], ['blacksoil', 'parcels'], ['blacksoil', 'inspection'],
+  ['environment', 'weather'], ['environment', 'overview'], ['environment', 'parcels'], ['environment', 'inspection'],
   ['system', 'base'], ['system', 'rbac'], ['system', 'integration'], ['system', 'metrics'], ['system', 'content'], ['system', 'logs'],
-  ['ai', 'exhibition'], ['ai', 'analysis'], ['ai', 'field'],
+  ['ai', 'exhibition'], ['ai', 'analysis'], ['ai', 'field'], ['ai', 'center'],
+  ['operations', 'maintenance'], ['operations', 'electromechanical'],
 ];
 
 function findBrowser() {
@@ -246,12 +247,8 @@ async function main() {
       const beforeErrs = pageErrors.length;
       const targetPath = `/${mod}/${sub}`;
       await cdp.evalJs(`(() => {
-        if ('${mod}' === 'system' && !location.pathname.startsWith('/system/')) {
-          document.getElementById('sysManageBtn')?.click();
-          return;
-        }
         if ('${mod}' === 'ai' && !location.pathname.startsWith('/ai/')) {
-          document.getElementById('aiWorkbenchBtn')?.click();
+          (document.getElementById('topAiWorkbenchBtn') || document.getElementById('aiWorkbenchBtn'))?.click();
           return;
         }
         const navLink = document.querySelector('#mainNav a[href^="/${mod}/"]') || document.querySelector('#subTabs a[href="${targetPath}"]');
@@ -262,16 +259,32 @@ async function main() {
       await sleep(50);
       await cdp.evalJs(`(() => {
         const subLink = document.querySelector('#subTabs a[href="${targetPath}"]');
-        if (subLink) subLink.click();
+        if (subLink) { subLink.click(); return; }
+        const gTarget =
+          '${mod}' === 'progress' ? ('${sub}'.startsWith('measure-') ? '/progress/measure-overview' : '${sub}' === 'site-media' ? '/progress/site-media' : '/progress/overview') :
+          '${mod}' === 'safety' ? ('${sub}'.startsWith('uav-') ? '/safety/uav-overview' : '${sub}'.startsWith('video-') ? '/safety/video-directory' : '/safety/overview') :
+          '${mod}' === 'lifecycle' ? (('${sub}' === 'equipment' || '${sub}' === 'key-archive') ? '/lifecycle/equipment' : '${sub}'.startsWith('material-') ? '/lifecycle/material-overview' : '/lifecycle/org') : '';
+        if (gTarget) {
+          const gLink = document.querySelector('.sub-groups-bar a[href="' + gTarget + '"]');
+          if (gLink) gLink.click();
+        }
       })()`);
-      // Fallback if subTabs didn't render yet (e.g., top nav just switched module)
+      // Fallback if subTabs didn't render yet (e.g., top nav or group just switched)
       let ok = false;
-      for (let t = 0; t < 40; t++) {
+      for (let t = 0; t < 45; t++) {
         await sleep(80);
         await cdp.evalJs(`(() => {
           if (!location.pathname.endsWith('${targetPath}')) {
             const subLink = document.querySelector('#subTabs a[href="${targetPath}"]');
-            if (subLink) subLink.click();
+            if (subLink) { subLink.click(); return; }
+            const gTarget =
+              '${mod}' === 'progress' ? ('${sub}'.startsWith('measure-') ? '/progress/measure-overview' : '${sub}' === 'site-media' ? '/progress/site-media' : '/progress/overview') :
+              '${mod}' === 'safety' ? ('${sub}'.startsWith('uav-') ? '/safety/uav-overview' : '${sub}'.startsWith('video-') ? '/safety/video-directory' : '/safety/overview') :
+              '${mod}' === 'lifecycle' ? (('${sub}' === 'equipment' || '${sub}' === 'key-archive') ? '/lifecycle/equipment' : '${sub}'.startsWith('material-') ? '/lifecycle/material-overview' : '/lifecycle/org') : '';
+            if (gTarget) {
+              const gLink = document.querySelector('.sub-groups-bar a[href="' + gTarget + '"]');
+              if (gLink) gLink.click();
+            }
           }
         })()`);
         ok = await cdp.evalJs(`(() => {
@@ -307,6 +320,22 @@ async function main() {
       const m03Spectrum = await fetch('/api/v1/m03/spectrum');
       const m03Trace = await fetch('/api/v1/m03/trace');
       const m10Ai = await fetch('/api/v1/m10/ai-analysis');
+      const mediaProgress = await fetch('/api/v1/media/shared?usage=progress');
+      const mediaQuality = await fetch('/api/v1/media/shared?usage=quality');
+      const m09Media = await fetch('/api/v1/m09/media');
+      const m09Checklists = await fetch('/api/v1/m09/checklists');
+      const m09Algo = await fetch('/api/v1/m09/algo-verify');
+      const m18Weather = await fetch('/api/v1/m18/weather-reports');
+      const m19Reserve = await fetch('/api/v1/m19/reserve-blueprint');
+      const m19Json = m19Reserve.ok ? await m19Reserve.json() : null;
+      const legacyRedirects = await Promise.all([
+        fetch('/measure/overview'),
+        fetch('/uav/overview'),
+        fetch('/video/directory'),
+        fetch('/staff/org'),
+        fetch('/blacksoil/parcels'),
+        fetch('/progress/bim_a'),
+      ]);
       const createThreadRes = await fetch('/api/ai/threads', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -334,6 +363,11 @@ async function main() {
         m18Ok: m18Stations.ok && m18Warnings.ok && m18Inspections.ok,
         m03ExtOk: m03Spectrum.ok && m03Trace.ok,
         m10AiOk: m10Ai.ok,
+        sharedMediaOk: mediaProgress.ok && mediaQuality.ok,
+        m09ExtOk: m09Media.ok && m09Checklists.ok && m09Algo.ok,
+        m18WeatherOk: m18Weather.ok,
+        m19ReserveOk: m19Reserve.ok && m19Json?.operationalDataStatus === 'reserved_empty',
+        legacyRedirectOk: legacyRedirects.every((r) => r.ok),
         dbWriteOk: Boolean(created?.thread?.id) && delOk,
         chatOk: chatRes.ok && chatText.includes('text-delta')
       };
@@ -353,9 +387,138 @@ async function main() {
     const cmdkOk = Boolean(cmdkDiag?.open);
     console.log('[CMDK DIAG]', cmdkDiag);
 
+    // Verify top nav includes system management, font >= 14px, and AI drawer has zero overlap
+    await cdp.evalJs(`document.querySelector('#mainNav a[href^="/home/"]')?.click()`);
+    await sleep(300);
+    const uiLayoutDiag = await cdp.evalJs(`(async () => {
+      const sysNav = document.querySelector('#mainNav a[href^="/system/"]');
+      const navItem = document.querySelector('#mainNav .main-nav-item');
+      const navFontPx = navItem ? parseFloat(getComputedStyle(navItem).fontSize) : 0;
+      const fab = document.getElementById('aiFabBtn');
+      if (fab) fab.click();
+      let drawerReady = false;
+      for (let i = 0; i < 30; i++) {
+        await new Promise(r => setTimeout(r, 100));
+        if (document.getElementById('aiInput') && document.getElementById('aiSendBtn')) {
+          drawerReady = true;
+          break;
+        }
+      }
+      const titleRect = document.querySelector('.ai-drawer-title-group')?.getBoundingClientRect();
+      const actRect = document.querySelector('.ai-drawer-actions')?.getBoundingClientRect();
+      const inputRect = document.getElementById('aiInput')?.getBoundingClientRect();
+      const sendRect = document.getElementById('aiSendBtn')?.getBoundingClientRect();
+      const headerNoOverlap = Boolean(titleRect && actRect && titleRect.right <= actRect.left + 1);
+      const inputNoOverlap = Boolean(inputRect && sendRect && inputRect.right <= sendRect.left + 1);
+      const dateTimeText = document.getElementById('globalDateText')?.textContent?.trim() || '';
+      const dateHasHms = /^\\d{4}-\\d{2}-\\d{2}\\s+\\d{2}:\\d{2}:\\d{2}$/.test(dateTimeText);
+      return {
+        hasSystemInTopNav: Boolean(sysNav),
+        noLegacySysGearBtn: !document.getElementById('sysManageBtn'),
+        dateTimeText,
+        dateHasHms,
+        navFontPx,
+        drawerReady,
+        headerNoOverlap,
+        inputNoOverlap,
+      };
+    })()`);
+    console.log('[UI LAYOUT DIAG]', uiLayoutDiag);
+
+    // Close AI drawer before multi-viewport work-section filter check
+    await cdp.evalJs(`document.querySelector('#aiDrawerCloseBtn, .ai-drawer .modal-close')?.click()`);
+    await sleep(120);
+
+    // Multi-viewport work-section filter zero-clipping & interactive selection check
+    const sectionFilterDiag = { checks: [], allOk: true };
+    const sectionTestRoutes = [
+      { mod: 'home', sub: 'overview', path: '/home/overview' },
+      { mod: 'pingan', sub: 'showcase', path: '/pingan/showcase' },
+      { mod: 'safety', sub: 'overview', path: '/safety/overview' },
+    ];
+    for (const [vw, vh] of [[1366, 900], [1440, 900], [1600, 900], [1920, 1080]]) {
+      await cdp.send('Emulation.setDeviceMetricsOverride', { width: vw, height: vh, deviceScaleFactor: 1, mobile: false });
+      for (const rt of sectionTestRoutes) {
+        await cdp.evalJs(`document.querySelector('#mainNav a[href^="/${rt.mod}/"]')?.click()`);
+        for (let w = 0; w < 30; w++) {
+          const arrived = await cdp.evalJs(`location.pathname.startsWith('/${rt.mod}/')`);
+          if (arrived) break;
+          await sleep(80);
+        }
+        await sleep(220);
+        const res = await cdp.evalJs(`(async () => {
+          const hdr = document.querySelector('.sub-header');
+          const sf = document.getElementById('sectionFilters');
+          if (!hdr || !sf) return { ok: false, reason: 'missing sub-header or sectionFilters' };
+          const hdrR = hdr.getBoundingClientRect();
+          const sfR = sf.getBoundingClientRect();
+          const dropBtn = document.getElementById('sectionDropdownBtn');
+          if (dropBtn) {
+            const btnR = dropBtn.getBoundingClientRect();
+            const btnUnclipped = btnR.width > 40 && btnR.left >= hdrR.left - 1 && btnR.right <= hdrR.right + 1;
+            dropBtn.click();
+            await new Promise(r => setTimeout(r, 80));
+            const pop = document.getElementById('sectionDropdownPopover');
+            const popR = pop ? pop.getBoundingClientRect() : null;
+            const items = pop ? [...pop.querySelectorAll('[data-sec^="sec"]')] : [];
+            const allBtn = pop ? pop.querySelector('[data-sec="all"]') : null;
+            const popInViewport = Boolean(popR && popR.left >= 0 && popR.right <= window.innerWidth && items.length === 6 && allBtn);
+            let selectOk = false;
+            if (items[0]) {
+              items[0].click();
+              await new Promise(r => setTimeout(r, 80));
+              const activeText = document.getElementById('sectionDropdownBtn')?.textContent?.trim() || '';
+              selectOk = activeText.includes('一工区');
+              document.getElementById('sectionDropdownBtn')?.click();
+              await new Promise(r => setTimeout(r, 80));
+              document.querySelector('#sectionDropdownPopover [data-sec="all"]')?.click();
+              await new Promise(r => setTimeout(r, 80));
+              const resetText = document.getElementById('sectionDropdownBtn')?.textContent?.trim() || '';
+              selectOk = selectOk && resetText.includes('全部工区');
+            }
+            return {
+              mode: 'compact',
+              clipped: btnUnclipped ? [] : ['sectionDropdownBtn'],
+              popInViewport,
+              selectOk,
+              ok: btnUnclipped && popInViewport && selectOk,
+            };
+          }
+          const pills = [...sf.querySelectorAll('.section-pill')];
+          const clipped = pills
+            .filter((el) => {
+              const r = el.getBoundingClientRect();
+              return r.left < sfR.left - 1 || r.right > sfR.right + 1 || r.right > hdrR.right + 1;
+            })
+            .map((el) => el.textContent.trim());
+          let selectOk = true;
+          if (${vw} === 1440 && '${rt.mod}' === 'home' && pills[0]) {
+            pills[0].click();
+            await new Promise(r => setTimeout(r, 60));
+            const activeOn = pills[0].classList.contains('active');
+            pills[0].click();
+            await new Promise(r => setTimeout(r, 60));
+            const activeOff = !pills[0].classList.contains('active');
+            selectOk = activeOn && activeOff;
+          }
+          return {
+            mode: 'inline',
+            pillCount: pills.length,
+            clipped,
+            selectOk,
+            ok: pills.length === 6 && clipped.length === 0 && selectOk,
+          };
+        })()`);
+        sectionFilterDiag.checks.push({ vw, route: rt.path, ...res });
+        if (!res?.ok) sectionFilterDiag.allOk = false;
+      }
+    }
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+    console.log('[SECTION FILTER DIAG]', JSON.stringify(sectionFilterDiag));
+
     console.log(`[SMOKE] ${ROUTES.length}-route traversal: ${passed} / ${ROUTES.length} passed | cmdkOk=${cmdkOk}`);
 
-    if (failed.length || pageErrors.length || consoleErrors.length || !apiChecks.homeOk || !apiChecks.sysOk || !apiChecks.threadsOk || !apiChecks.m14Ok || !apiChecks.m17Ok || !apiChecks.m18Ok || !apiChecks.m03ExtOk || !apiChecks.m10AiOk || !apiChecks.dbWriteOk || !apiChecks.chatOk || !cmdkOk) {
+    if (failed.length || pageErrors.length || consoleErrors.length || !apiChecks.homeOk || !apiChecks.sysOk || !apiChecks.threadsOk || !apiChecks.m14Ok || !apiChecks.m17Ok || !apiChecks.m18Ok || !apiChecks.m03ExtOk || !apiChecks.m10AiOk || !apiChecks.sharedMediaOk || !apiChecks.m09ExtOk || !apiChecks.m18WeatherOk || !apiChecks.m19ReserveOk || !apiChecks.legacyRedirectOk || !apiChecks.dbWriteOk || !apiChecks.chatOk || !cmdkOk || !uiLayoutDiag.hasSystemInTopNav || !uiLayoutDiag.noLegacySysGearBtn || !uiLayoutDiag.dateHasHms || uiLayoutDiag.navFontPx < 14 || !uiLayoutDiag.headerNoOverlap || !uiLayoutDiag.inputNoOverlap || !sectionFilterDiag.allOk) {
       console.error({ failed, pageErrors, consoleErrors, apiChecks, cmdkOk });
       process.exitCode = 1;
     } else {

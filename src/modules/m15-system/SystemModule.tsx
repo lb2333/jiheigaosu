@@ -186,10 +186,12 @@ export function SystemModule({ subPageId }: { subPageId: string }) {
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-500/15 border border-cyan-300/55 text-sky-300 text-xs font-bold">
               <Shield size={14} />
-              15. 系统管理
+              11. 系统管理
             </span>
             <h2 className="text-sm font-bold text-white">{meta.title}</h2>
-            <span className="text-xs text-sky-300/80">{meta.badge}</span>
+            <span className="text-xs text-sky-300/80">
+              {meta.badge} · 覆盖管理查看/业务办理/管理员/展厅展示/设备控制 5 类权限及已接入/未接入/无数据/离线 4 态规范
+            </span>
           </div>
           <button
             type="button"

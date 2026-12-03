@@ -11,51 +11,27 @@ import {
   Video,
   Layers,
   Landmark,
-  Award,
 } from 'lucide-react';
 import { GlassPanel } from '@/components/ui/GlassPanel';
 import { usePlatformStore } from '@/lib/store/platform-store';
 import { getGlobalCesiumEngine } from '@/lib/cesium/engine';
 import { LEGACY_ICONS } from '@/lib/modules/platform-data';
-import { ShowcaseSubPage as PinganShowcaseSubPage } from '@/modules/m12_pingan/components/ShowcaseSubPage';
-import { TopicsSubPage as PinganTopicsSubPage } from '@/modules/m12_pingan/components/TopicsSubPage';
-import '@/modules/m12_pingan/m12.css';
 import { fmtTime, type ApiTopic } from '../types';
 
 export interface ShowcaseSubPageProps {
   topics: ApiTopic[];
 }
 
-const PINGAN_TOPIC: ApiTopic = {
-  id: 'pingan-quality',
-  title: '平安百年品质工程',
-  subtitle: '课题进展与创建成果',
-  videoTitle: '平安百年品质工程 · 项目展示与专题管理',
-  durationSec: 180,
-  durationStr: '03:00',
-  icon: 'award',
-  imgPath: '/assets/showcase_viaduct.jpg',
-  kpis: [
-    { label: '在研课题', val: '6项' },
-    { label: '中试/验收', val: '100%' },
-  ],
-  chapters: ['项目示范创建概览', '重点科研课题成果', '五阶段推进专题矩阵'],
-  summaries: [],
-};
-
 export function ShowcaseSubPage({ topics }: ShowcaseSubPageProps) {
   const cesiumReady = usePlatformStore((s) => s.cesiumReady);
-  const activeSectionId = usePlatformStore((s) => s.activeSectionId);
-  const showToast = usePlatformStore((s) => s.showToast);
 
-  const allTopics = useMemo(() => {
-    const hasPingan = topics.some((t) => t.id === PINGAN_TOPIC.id || t.title.includes('平安百年'));
-    return hasPingan ? topics : [...topics, PINGAN_TOPIC];
-  }, [topics]);
+  // 严格恢复 12 月 1 日文档规定的 6 个专题（平安百年品质工程已独立为一级模块 05）
+  const allTopics = useMemo(
+    () => topics.filter((t) => t.id !== 'pingan-quality' && !t.title.includes('平安百年')).slice(0, 6),
+    [topics]
+  );
 
   const [scTopicIndex, setScTopicIndex] = useState(0);
-  const [pinganTab, setPinganTab] = useState<'showcase' | 'topics'>('showcase');
-  const [pinganSelectedTopicId, setPinganSelectedTopicId] = useState('KT-04');
   const [scPlaying, setScPlaying] = useState(false);
   const [scAutoCarousel, setScAutoCarousel] = useState(false);
   const [scHallMode, setScHallMode] = useState(false);
@@ -120,7 +96,6 @@ export function ShowcaseSubPage({ topics }: ShowcaseSubPageProps) {
   }, [allTopics, scAutoCarousel, scClosed, scPlaying, scSpeed, scTopicIndex]);
 
   const topic = allTopics[scTopicIndex] ?? allTopics[0];
-  const isPinganTopic = topic?.id === PINGAN_TOPIC.id;
   const chIdx = topic
     ? Math.min(topic.chapters.length - 1, Math.floor((scCurrentSec / Math.max(1, topic.durationSec)) * topic.chapters.length))
     : 0;
@@ -162,7 +137,7 @@ export function ShowcaseSubPage({ topics }: ShowcaseSubPageProps) {
                 }}
               >
                 <span className="topic-icon">
-                  {t.id === PINGAN_TOPIC.id ? <Award size={16} /> : <Layers size={16} />}
+                  <Layers size={16} />
                 </span>
                 <div className="topic-info">
                   <div className="topic-title">{t.title}</div>
@@ -179,62 +154,7 @@ export function ShowcaseSubPage({ topics }: ShowcaseSubPageProps) {
         </GlassPanel>
       </div>
 
-      {isPinganTopic && !scClosed ? (
-        <div className={`theater-window pingan-expanded ${scMinimized ? 'minimized' : ''}`}>
-          <div className="theater-bar">
-            <div className="theater-title">
-              <Award size={16} color="#38bdf8" />
-              <span>平安百年品质工程</span>
-              <div className="pingan-inline-tabs">
-                <button
-                  type="button"
-                  className={`pingan-inline-tab ${pinganTab === 'showcase' ? 'active' : ''}`}
-                  onClick={() => setPinganTab('showcase')}
-                >
-                  项目展示
-                </button>
-                <button
-                  type="button"
-                  className={`pingan-inline-tab ${pinganTab === 'topics' ? 'active' : ''}`}
-                  onClick={() => setPinganTab('topics')}
-                >
-                  专题管理
-                </button>
-              </div>
-            </div>
-            <div className="theater-win-btns">
-              <button type="button" className="theater-win-btn" onClick={() => setScMinimized((m) => !m)}>
-                −
-              </button>
-              <button
-                type="button"
-                className="theater-win-btn"
-                onClick={() => setScClosed(true)}
-              >
-                ×
-              </button>
-            </div>
-          </div>
-          <div className="pingan-stage-scroll">
-            {pinganTab === 'topics' ? (
-              <PinganTopicsSubPage
-                activeSectionId={activeSectionId}
-                initialSelectedTopicId={pinganSelectedTopicId}
-                showToast={showToast}
-              />
-            ) : (
-              <PinganShowcaseSubPage
-                activeSectionId={activeSectionId}
-                onJumpTopics={(topicId) => {
-                  setPinganSelectedTopicId(topicId);
-                  setPinganTab('topics');
-                }}
-                showToast={showToast}
-              />
-            )}
-          </div>
-        </div>
-      ) : topic && !scClosed ? (
+      {topic && !scClosed ? (
         <div className={`theater-window ${scMinimized ? 'minimized' : ''} ${scHallMode ? 'hall-expanded' : ''}`}>
           <div className="theater-bar">
             <div className="theater-title">
@@ -286,9 +206,8 @@ export function ShowcaseSubPage({ topics }: ShowcaseSubPageProps) {
         </div>
       ) : null}
 
-      {!isPinganTopic && (
-        <div className={`hud-right-col ${scHallMode ? 'hall-hidden' : ''}`}>
-          <GlassPanel title="演示控制">
+      <div className={`hud-right-col ${scHallMode ? 'hall-hidden' : ''}`}>
+        <GlassPanel title="演示控制">
             <div className="ctrl-grid">
               <button
                 type="button"
@@ -375,9 +294,8 @@ export function ShowcaseSubPage({ topics }: ShowcaseSubPageProps) {
             </div>
           </GlassPanel>
         </div>
-      )}
 
-      {topic && !isPinganTopic ? (
+      {topic ? (
         <div className="showcase-player-bar">
           <button type="button" className="mini-ctrl-btn" onClick={() => setScPlaying((p) => !p)}>
             {scPlaying ? <Pause size={15} /> : <Play size={15} />}

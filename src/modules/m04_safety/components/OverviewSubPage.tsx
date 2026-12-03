@@ -574,7 +574,7 @@ export function OverviewSubPage({
               <button
                 type="button"
                 className="m04-text-link"
-                onClick={() => router.push('/environment/warning')}
+                onClick={() => router.push('/environment/weather?tab=warnings')}
               >
                 查看预警范围 &gt;
               </button>

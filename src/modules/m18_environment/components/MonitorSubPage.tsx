@@ -769,7 +769,7 @@ export function MonitorSubPage({ initialStationId }: { initialStationId?: string
                 <button
                   type="button"
                   className="m18-alert-banner"
-                  onClick={() => router.push('/environment/warning')}
+                  onClick={() => router.push('/environment/weather?tab=warnings')}
                 >
                   <div style={{ textAlign: 'left' }}>
                     <div style={{ fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import {
   DefaultChatTransport,
@@ -8,7 +9,7 @@ import {
   type UIMessage,
 } from 'ai';
 import { useChat } from '@ai-sdk/react';
-import { Bot, Sparkles, Send, Plus, Trash2, Square } from 'lucide-react';
+import { Bot, Sparkles, Send, Plus, Trash2, Square, Cpu } from 'lucide-react';
 import { GlassPanel } from '@/components/ui/GlassPanel';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { usePlatformStore } from '@/lib/store/platform-store';
@@ -19,6 +20,11 @@ import { AI_MODEL_STORAGE_KEY, ModelSelector } from './components/ModelSelector'
 import { speakChineseText, stopSpeaking, VoiceControlBar } from './components/VoiceControlBar';
 import { AiMessageRenderer } from './components/AiMessageRenderer';
 import { AiRightSidebar, type SandboxViewItem } from './components/AiRightSidebar';
+
+const AiAgentCenterView = dynamic(
+  () => import('./components/AiAgentCenterView').then((m) => m.AiAgentCenterView),
+  { ssr: false }
+);
 
 interface ThreadRow {
   id: string;
@@ -85,13 +91,28 @@ const SCENARIO_CONFIG: Record<
 };
 
 export function AiWorkbenchModule({ subPageId }: { subPageId: string }) {
+  const setCesiumMode = usePlatformStore((s) => s.setCesiumMode);
+
+  useEffect(() => {
+    setCesiumMode('opaque');
+  }, [setCesiumMode]);
+
+  if (subPageId === 'center') {
+    return <AiAgentCenterView />;
+  }
+
+  return <AiChatScenarioWorkbench subPageId={subPageId} />;
+}
+
+function AiChatScenarioWorkbench({ subPageId }: { subPageId: string }) {
   const router = useRouter();
   const scenario: 'exhibition' | 'analysis' | 'field' =
     subPageId === 'analysis' || subPageId === 'field' ? subPageId : 'exhibition';
   const cfg = SCENARIO_CONFIG[scenario];
 
   const activeSectionId = usePlatformStore((s) => s.activeSectionId);
-  const setCesiumMode = usePlatformStore((s) => s.setCesiumMode);
+  const aiPageContext = usePlatformStore((s) => s.aiPageContext);
+  const aiUnreadPatrolCount = usePlatformStore((s) => s.aiUnreadPatrolCount);
   const setActiveSectionId = usePlatformStore((s) => s.setActiveSectionId);
   const setSelectedPoiId = usePlatformStore((s) => s.setSelectedPoiId);
   const setPoiDetailVisible = usePlatformStore((s) => s.setPoiDetailVisible);
@@ -114,14 +135,12 @@ export function AiWorkbenchModule({ subPageId }: { subPageId: string }) {
   const activeThreadRef = useRef(activeThreadId);
   const selectedModelRef = useRef(selectedModelId);
   const activeSectionRef = useRef(activeSectionId);
+  const pageContextRef = useRef(aiPageContext);
 
   activeThreadRef.current = activeThreadId;
   selectedModelRef.current = selectedModelId;
   activeSectionRef.current = activeSectionId;
-
-  useEffect(() => {
-    setCesiumMode('opaque');
-  }, [setCesiumMode]);
+  pageContextRef.current = aiPageContext;
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -177,6 +196,7 @@ export function AiWorkbenchModule({ subPageId }: { subPageId: string }) {
           threadId: activeThreadRef.current || undefined,
           modelId: selectedModelRef.current,
           activeSectionId: activeSectionRef.current,
+          pageContext: pageContextRef.current,
         }),
       }),
     [scenario]
@@ -306,7 +326,7 @@ export function AiWorkbenchModule({ subPageId }: { subPageId: string }) {
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-300/55 text-cyan-300 text-xs font-bold">
               <Bot size={14} />
-              16. AI助手 · {cfg.name}
+              12. AI小助手 · {cfg.name}
             </span>
             <span className="text-xs text-sky-200">{cfg.subtitle}</span>
             <StatusBadge text={cfg.contextBadge} tone="info" />
@@ -321,9 +341,22 @@ export function AiWorkbenchModule({ subPageId }: { subPageId: string }) {
               }}
             />
             <StatusBadge
-              text={isLocalSelected ? '本地全业务引擎' : '多模型自动容灾'}
+              text={isLocalSelected ? '本地同构剧本引擎' : '多模型自动容灾'}
               tone={isLocalSelected ? 'warn' : 'ok'}
             />
+            <button
+              type="button"
+              onClick={() => router.push('/ai/center')}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-cyan-400/50 bg-cyan-500/15 hover:bg-cyan-500/25 text-xs text-cyan-100 cursor-pointer"
+            >
+              <Cpu size={12} />
+              <span>智能体中心</span>
+              {aiUnreadPatrolCount > 0 ? (
+                <span className="px-1.5 rounded-full bg-amber-500/80 text-white text-[10px] font-mono">
+                  {aiUnreadPatrolCount}
+                </span>
+              ) : null}
+            </button>
           </div>
         </div>
 

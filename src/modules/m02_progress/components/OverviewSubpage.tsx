@@ -745,7 +745,7 @@ export function OverviewSubpage() {
                   const objId = detailRow.poiId || 'bridgeA';
                   const secId = detailRow.sectionId;
                   setDetailRow(null);
-                  router.push(`/progress/bim_a?sectionId=${secId}&objectId=${objId}`);
+                  router.push(`/progress/bim?sectionId=${secId}&objectId=${objId}`);
                 }}
               >
                 进入 BIM 进度模拟

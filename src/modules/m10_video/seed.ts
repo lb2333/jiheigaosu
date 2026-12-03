@@ -74,10 +74,28 @@ function buildCamerasSeed(): Array<typeof videoCameras.$inferInsert> {
     { id: 'CAM-LJ-601', sectionId: 'sec6', sectionName: '六工区', name: '六工区路基·K142路床', stake: 'K142+800', location: '路基填筑区', siteType: '路基边坡', purpose: '路基边坡监测', status: '在线', sceneType: 'subgrade', lastTime: '2026-11-26 10:45:12', source: '原视频系统', resolution: '1920×1080', ip: '10.12.65.101', faultNote: '' },
   ];
 
-  return raw.map((c, idx) => ({
-    ...c,
-    sortOrder: idx + 1,
-  }));
+  return raw.map((c, idx) => {
+    const usageTags: Array<'progress' | 'quality' | 'safety'> =
+      c.siteType === '拌合站' || c.siteType === '梁场'
+        ? ['quality', 'safety']
+        : c.siteType === '桥梁' || c.siteType === '路基边坡' || c.siteType === '保通段'
+          ? ['progress', 'safety']
+          : ['safety'];
+    const linkedBatchCode =
+      c.siteType === '拌合站'
+        ? `BH-202611-${String(idx + 11).padStart(3, '0')}`
+        : c.siteType === '梁场'
+          ? `ZL-202611-${String(idx + 21).padStart(3, '0')}`
+          : '';
+    const linkedObjectCode = `${c.sectionId.toUpperCase()}-${c.stake}`;
+    return {
+      ...c,
+      usageTags,
+      linkedBatchCode,
+      linkedObjectCode,
+      sortOrder: idx + 1,
+    };
+  });
 }
 
 function buildPatrolGroupsSeed(): Array<typeof videoPatrolGroups.$inferInsert> {
@@ -360,6 +378,9 @@ export async function seedM10(dbInstance: Database = db): Promise<void> {
           resolution: row.resolution,
           ip: row.ip,
           faultNote: row.faultNote,
+          usageTags: row.usageTags,
+          linkedBatchCode: row.linkedBatchCode,
+          linkedObjectCode: row.linkedObjectCode,
           sortOrder: row.sortOrder,
         },
       });

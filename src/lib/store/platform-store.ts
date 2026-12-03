@@ -13,6 +13,20 @@ export interface PendingCameraTarget {
   nonce: number;
 }
 
+export interface AiPageContext {
+  pathname: string;
+  moduleId: string;
+  subPageId: string;
+  moduleName: string;
+  subPageName: string;
+  activeSectionId: string | null;
+  selectedEntity?: {
+    type: 'poi' | 'hazard' | 'quality_issue' | 'uav_task' | 'board' | 'env_station' | 'parcel';
+    id: string;
+    label: string;
+  } | null;
+}
+
 export interface ModalStatItem {
   label: string;
   value: string;
@@ -120,6 +134,8 @@ interface PlatformStoreState {
   p1Layers: P1LayersState;
   measureBridge: MeasureBridgeState;
   aiDrawerOpen: boolean;
+  aiPageContext: AiPageContext | null;
+  aiUnreadPatrolCount: number;
   cmdkOpen: boolean;
   modal: ModalState;
   toasts: ToastItem[];
@@ -141,6 +157,8 @@ interface PlatformStoreState {
   patchMeasureBridge: (partial: Partial<MeasureBridgeState>) => void;
   resetMeasureBridge: () => void;
   setAiDrawerOpen: (open: boolean) => void;
+  setAiPageContext: (ctx: AiPageContext | null) => void;
+  setAiUnreadPatrolCount: (count: number) => void;
   setCmdkOpen: (open: boolean) => void;
   openModal: (title: string, blocks: ModalBlock[]) => void;
   closeModal: () => void;
@@ -184,6 +202,8 @@ export const usePlatformStore = create<PlatformStoreState>((set, get) => ({
   },
   measureBridge: { ...DEFAULT_MEASURE_BRIDGE },
   aiDrawerOpen: false,
+  aiPageContext: null,
+  aiUnreadPatrolCount: 0,
   cmdkOpen: false,
   modal: { open: false, title: '' },
   toasts: [],
@@ -287,6 +307,8 @@ export const usePlatformStore = create<PlatformStoreState>((set, get) => ({
   resetMeasureBridge: () => set({ measureBridge: { ...DEFAULT_MEASURE_BRIDGE } }),
 
   setAiDrawerOpen: (open) => set({ aiDrawerOpen: open }),
+  setAiPageContext: (ctx) => set({ aiPageContext: ctx }),
+  setAiUnreadPatrolCount: (count) => set({ aiUnreadPatrolCount: Math.max(0, count) }),
   setCmdkOpen: (open) => set({ cmdkOpen: open }),
 
   openModal: (title, blocks) => set({ modal: { open: true, title, blocks } }),

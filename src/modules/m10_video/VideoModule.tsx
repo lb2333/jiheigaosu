@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { usePlatformStore } from '@/lib/store/platform-store';
+import { DataOriginBadge } from '@/components/ui/DataOriginBadge';
 import { DirectorySubPage } from './components/DirectorySubPage';
 import { PatrolSubPage } from './components/PatrolSubPage';
 import { PlaybackSubPage } from './components/PlaybackSubPage';
@@ -51,11 +52,26 @@ export function VideoModule({ subPageId }: { subPageId: string }) {
     if (opts) {
       pendingVideoNav = { ...opts };
     }
-    router.push(`/video/${targetSubPage}`);
+    if (targetSubPage === 'ai_analysis') {
+      router.push('/safety/ai_alert');
+      return;
+    }
+    router.push(`/safety/video-${targetSubPage}`);
   }
 
   return (
     <section id="moduleStageHost" className="module-stage-host active mode-opaque">
+      <div className="px-4 pt-2 pb-1 flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs text-sky-200/85">
+          <strong className="text-cyan-300">04 安全管理 · 视频监控</strong>
+          <span className="ml-2">按安全用途筛选固定视频与空地联动取证</span>
+        </span>
+        <DataOriginBadge
+          kind="live"
+          label="同一视频源按安全用途筛选"
+          detail="与进度/质量不重复取证"
+        />
+      </div>
       {subPageId === 'patrol' ? (
         <PatrolSubPage
           activeSectionId={activeSectionId}
@@ -85,7 +101,7 @@ export function VideoModule({ subPageId }: { subPageId: string }) {
               playbackSecInClip: 752,
             })
           }
-          onJumpUav={() => router.push('/uav/hazards')}
+          onJumpUav={() => router.push('/safety/uav-ai')}
           onJumpSafety={() => router.push('/safety/overview')}
           showToast={showToast}
         />

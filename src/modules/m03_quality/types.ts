@@ -146,4 +146,5 @@ export type QualitySubPageId =
   | 'beamYard'
   | 'spectrum'
   | 'issues'
-  | 'trace';
+  | 'trace'
+  | 'video';

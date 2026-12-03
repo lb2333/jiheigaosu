@@ -16,12 +16,17 @@ import {
 } from 'lucide-react';
 import type { UIMessage } from 'ai';
 import type {
+  ActionDraftCard,
+  ActionExecutedCard,
+  AgentPlanCard,
   AiEvidence,
   AiStructuredCard,
   DeviceControlPendingPayload,
   DeviceControlResultCard,
   DomainDataCard,
   ExhibitionTourCard,
+  KnowledgeCitationCard,
+  MemorySavedCard,
   NavigationCard,
   PanoramaCard,
   SmartAlertsCard,
@@ -30,6 +35,13 @@ import type {
   WorkflowGuideCard,
 } from '@/lib/ai/types';
 import { isValidPlatformRoute } from '@/lib/ai/route-catalog';
+import {
+  ActionDraftCardView,
+  ActionExecutedCardView,
+  AgentPlanCardView,
+  KnowledgeCitationCardView,
+  MemorySavedCardView,
+} from './AgentCards';
 
 const TONE_BADGE: Record<'ok' | 'warn' | 'info' | 'danger', string> = {
   ok: 'border-emerald-400/50 bg-emerald-500/15 text-emerald-200',
@@ -655,6 +667,21 @@ function StructuredCardView({
         </div>
       );
     }
+
+    case 'agent_plan':
+      return <AgentPlanCardView card={card as AgentPlanCard} compact={actions.compact} />;
+
+    case 'action_draft':
+      return <ActionDraftCardView card={card as ActionDraftCard} onNavigate={safeNav} />;
+
+    case 'action_executed':
+      return <ActionExecutedCardView card={card as ActionExecutedCard} onNavigate={safeNav} />;
+
+    case 'knowledge_citation':
+      return <KnowledgeCitationCardView card={card as KnowledgeCitationCard} onNavigate={safeNav} />;
+
+    case 'memory_saved':
+      return <MemorySavedCardView card={card as MemorySavedCard} onNavigate={safeNav} />;
 
     case 'device_control_pending':
       return <PendingGateCard payload={card as DeviceControlPendingPayload} onNavigate={safeNav} />;

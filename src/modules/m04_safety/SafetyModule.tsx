@@ -2,8 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { DataOriginBadge } from '@/components/ui/DataOriginBadge';
 import { getGlobalCesiumEngine } from '@/lib/cesium/engine';
 import { usePlatformStore } from '@/lib/store/platform-store';
+import { UavModule } from '@/modules/m09_uav/UavModule';
+import { VideoModule } from '@/modules/m10_video/VideoModule';
 import { dateToPeriod, type SafetyHazardDTO } from './types';
 import { OverviewSubPage } from './components/OverviewSubPage';
 import { RiskSubPage } from './components/RiskSubPage';
@@ -29,6 +32,10 @@ export function SafetyModule({ subPageId }: { subPageId: string }) {
   const setCesiumMode = usePlatformStore((s) => s.setCesiumMode);
   const showToast = usePlatformStore((s) => s.showToast);
 
+  const isUav = subPageId.startsWith('uav-');
+  const isVideo = subPageId.startsWith('video-');
+  const isDelegated = isUav || isVideo;
+
   const [period, setPeriod] = useState<string>(() => dateToPeriod(selectedDate));
   const [bridge] = useState<NavBridgeState>(() => {
     const snapshot = { ...pendingNavBridge };
@@ -41,8 +48,9 @@ export function SafetyModule({ subPageId }: { subPageId: string }) {
     setPeriod(dateToPeriod(selectedDate));
   }, [selectedDate]);
 
-  // Sync CesiumMode per subpage ('dimmed' for risk, 'opaque' for others)
+  // Sync CesiumMode per subpage ('dimmed' for risk, 'opaque' for other closed-loop pages)
   useEffect(() => {
+    if (isDelegated) return;
     const isRisk = subPageId === 'risk';
     setCesiumMode(isRisk ? 'dimmed' : 'opaque');
 
@@ -51,7 +59,7 @@ export function SafetyModule({ subPageId }: { subPageId: string }) {
         getGlobalCesiumEngine().clearModuleEntities('safety');
       }
     };
-  }, [subPageId, setCesiumMode]);
+  }, [subPageId, isDelegated, setCesiumMode]);
 
   // Global unmount safety entity cleanup
   useEffect(() => {
@@ -59,6 +67,14 @@ export function SafetyModule({ subPageId }: { subPageId: string }) {
       getGlobalCesiumEngine().clearModuleEntities('safety');
     };
   }, []);
+
+  // 防双层嵌套铁律：委托无人机 12 页与视频监控 4 页时直接返回组件本身
+  if (isUav) {
+    return <UavModule subPageId={subPageId.replace(/^uav-/, '')} />;
+  }
+  if (isVideo) {
+    return <VideoModule subPageId={subPageId.replace(/^video-/, '')} />;
+  }
 
   function handleNavigate(
     targetSubPage: string,
@@ -93,6 +109,18 @@ export function SafetyModule({ subPageId }: { subPageId: string }) {
 
   return (
     <section id="moduleStageHost" className={stageClass}>
+      {!isRisk ? (
+        <div className="px-4 pt-2.5 pb-1 flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs text-sky-200/85">
+            <strong className="text-cyan-300">04 安全管理 · 统一隐患闭环</strong>
+            <span className="ml-2">人工 / 固定视频 / 无人机问题汇入同一台账，同源问题不重复派单、销项与计数</span>
+          </span>
+          <DataOriginBadge
+            kind="external_pingan"
+            detail="外部平安工地按来源编号关联展示，办理状态由原系统维护"
+          />
+        </div>
+      ) : null}
       {subPageId === 'risk' ? (
         <RiskSubPage
           activeSectionId={activeSectionId}

@@ -84,6 +84,10 @@ const MODULE_COMPONENTS: Record<string, ComponentType<{ subPageId: string }>> = 
     ssr: false,
     loading: loadingFallback,
   }),
+  lifecycle: dynamic(() => import('@/modules/m06_lifecycle/LifecycleModule').then((m) => m.LifecycleModule), {
+    ssr: false,
+    loading: loadingFallback,
+  }),
   publish: dynamic(() => import('@/modules/m13_publish/PublishModule').then((m) => m.PublishModule), {
     ssr: false,
     loading: loadingFallback,
@@ -101,6 +105,10 @@ const MODULE_COMPONENTS: Record<string, ComponentType<{ subPageId: string }>> = 
     loading: loadingFallback,
   }),
   ai: dynamic(() => import('@/modules/m16-ai/AiWorkbenchModule').then((m) => m.AiWorkbenchModule), {
+    ssr: false,
+    loading: loadingFallback,
+  }),
+  operations: dynamic(() => import('@/modules/m19_operations/OperationsModule').then((m) => m.OperationsModule), {
     ssr: false,
     loading: loadingFallback,
   }),
@@ -152,6 +160,12 @@ export function preloadModule(moduleId: string): void {
     case 'pingan':
       void import('@/modules/m12_pingan/PinganModule');
       break;
+    case 'lifecycle':
+      void import('@/modules/m06_lifecycle/LifecycleModule');
+      break;
+    case 'environment':
+      void import('@/modules/m18_environment/EnvironmentModule');
+      break;
     case 'publish':
       void import('@/modules/m13_publish/PublishModule');
       break;
@@ -166,6 +180,9 @@ export function preloadModule(moduleId: string): void {
       break;
     case 'ai':
       void import('@/modules/m16-ai/AiWorkbenchModule');
+      break;
+    case 'operations':
+      void import('@/modules/m19_operations/OperationsModule');
       break;
   }
 }

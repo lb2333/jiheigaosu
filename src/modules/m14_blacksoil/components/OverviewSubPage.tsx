@@ -467,8 +467,14 @@ export function OverviewSubPage({
             <div className="m14-kpi-meta">
               <span className="m14-kpi-label">问题销项率</span>
               <div className="m14-kpi-val">
-                <strong style={{ color: '#4ade80' }}>{data?.kpis.closureRatePct ?? 40}</strong>
-                <span>%</span>
+                {(data?.kpis.confirmedCount ?? 0) === 0 ? (
+                  <strong style={{ color: '#94a3b8' }}>—</strong>
+                ) : (
+                  <>
+                    <strong style={{ color: '#4ade80' }}>{data?.kpis.closureRatePct ?? 0}</strong>
+                    <span>%</span>
+                  </>
+                )}
               </div>
             </div>
           </div>

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getGlobalCesiumEngine } from '@/lib/cesium/engine';
+import { DataOriginBadge } from '@/components/ui/DataOriginBadge';
 import { usePlatformStore } from '@/lib/store/platform-store';
 import { EquipmentSubPage } from './components/EquipmentSubPage';
 import { KeyArchiveSubPage } from './components/KeyArchiveSubPage';
@@ -103,11 +104,18 @@ export function MachineModule({ subPageId }: { subPageId: string }) {
   function handleJumpArchive(code: string) {
     pendingSelectedArchiveCode = code;
     setJumpCode(code);
-    router.push('/machine/keyArchive');
+    router.push('/lifecycle/key-archive');
   }
 
   return (
     <section id="moduleStageHost" className="module-stage-host active mode-opaque">
+      <div className="px-4 pt-2.5 pb-1 flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs text-sky-200/85">
+          <strong className="text-cyan-300">06 全周期管理 · 机械设备</strong>
+          <span className="ml-2">重点机械档案可关联安全巡查记录；证书到期提醒按日期字段确认后启用</span>
+        </span>
+        <DataOriginBadge kind="conditional" label="证书到期·条件性接入" />
+      </div>
       {subPageId === 'keyArchive' ? (
         <KeyArchiveSubPage
           activeSectionId={activeSectionId}

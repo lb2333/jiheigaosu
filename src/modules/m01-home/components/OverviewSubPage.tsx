@@ -239,7 +239,7 @@ export function OverviewSubPage({
             <button
               type="button"
               className="env-fc-link"
-              onClick={() => router.push('/environment/monitor')}
+              onClick={() => router.push('/environment/weather')}
             >
               进入环境监测 &gt;
             </button>
@@ -363,7 +363,7 @@ export function OverviewSubPage({
             {primaryWeatherWarning && (
               <div
                 className="focus-weather-card"
-                onClick={() => router.push('/environment/monitor')}
+                onClick={() => router.push('/environment/weather')}
               >
                 <div className="focus-weather-top">
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: '#fde68a', fontWeight: 700 }}>

@@ -86,11 +86,22 @@ function getTaskStateAtDate(task: M02BimTask, simDate: string): 'done' | 'doing'
   return 'todo';
 }
 
-export function BimSimSubpage({ isSchemeB }: { isSchemeB: boolean }) {
+export function BimSimSubpage({
+  isSchemeB: initialSchemeB,
+  onSchemeChange,
+}: {
+  isSchemeB: boolean;
+  onSchemeChange?: (schemeB: boolean) => void;
+}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialObjParam = searchParams.get('objectId');
   const initialSecParam = searchParams.get('sectionId');
+  const schemeParam = searchParams.get('scheme');
+  const [schemeB, setSchemeB] = useState<boolean>(
+    schemeParam === 'b' ? true : initialSchemeB
+  );
+  const isSchemeB = schemeB;
 
   const cesiumReady = usePlatformStore((s) => s.cesiumReady);
   const activeSectionId = usePlatformStore((s) => s.activeSectionId);
@@ -376,15 +387,39 @@ export function BimSimSubpage({ isSchemeB }: { isSchemeB: boolean }) {
   return (
     <div className="m02-bim-stage">
       {/* Top Center Title Banner */}
-      <button
-        type="button"
-        className="m02-bim-banner"
-        title="点击切换三维构件剖面透视窗"
-        onClick={() => setShowInspector((v) => !v)}
-      >
-        <span className="m02-bim-banner-main">计划模拟 · 演示</span>
-        <span className="m02-bim-banner-sub">{isSchemeB ? '模型示意 · 方案B' : '模型示意'}</span>
-      </button>
+      <div className="m02-bim-banner" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <button
+          type="button"
+          style={{ background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8 }}
+          title="点击切换三维构件剖面透视窗"
+          onClick={() => setShowInspector((v) => !v)}
+        >
+          <span className="m02-bim-banner-main">BIM 进度模拟 · 按主要工程对象组织</span>
+          <span className="m02-bim-banner-sub">{isSchemeB ? '方案B · 实景倾斜融合' : '方案A · 纯净设计底座'}</span>
+        </button>
+        <div className="inline-flex items-center gap-1 ml-2">
+          <button
+            type="button"
+            className={`px-2 py-0.5 rounded text-[11px] border cursor-pointer ${!isSchemeB ? 'border-cyan-300 bg-cyan-500/30 text-white font-bold' : 'border-sky-400/30 text-sky-200'}`}
+            onClick={() => {
+              setSchemeB(false);
+              onSchemeChange?.(false);
+            }}
+          >
+            方案A
+          </button>
+          <button
+            type="button"
+            className={`px-2 py-0.5 rounded text-[11px] border cursor-pointer ${isSchemeB ? 'border-cyan-300 bg-cyan-500/30 text-white font-bold' : 'border-sky-400/30 text-sky-200'}`}
+            onClick={() => {
+              setSchemeB(true);
+              onSchemeChange?.(true);
+            }}
+          >
+            方案B
+          </button>
+        </div>
+      </div>
 
       {showInspector ? (
         <div className="m02-bim-inspector">

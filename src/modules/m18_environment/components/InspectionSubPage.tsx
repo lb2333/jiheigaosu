@@ -542,7 +542,7 @@ export function InspectionSubPage({ initialIssueId }: { initialIssueId?: string 
                       cursor: 'pointer',
                       fontWeight: 600,
                     }}
-                    onClick={() => router.push('/environment/warning')}
+                    onClick={() => router.push('/environment/weather?tab=warnings')}
                   >
                     {selectedIssue.warningId || '自主巡查无预警'}
                   </button>

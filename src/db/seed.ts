@@ -30,6 +30,8 @@ import { seedM13 } from '@/modules/m13_publish/seed';
 import { seedM14 } from '@/modules/m14_blacksoil/seed';
 import { seedM17 } from '@/modules/m17_traffic/seed';
 import { seedM18 } from '@/modules/m18_environment/seed';
+import { seedM19 } from '@/modules/m19_operations/seed';
+import { seedAiAgent } from './seed-ai-agent';
 
 function loadEnvLocal() {
   try {
@@ -641,6 +643,10 @@ async function seed() {
   await seedM14(db);
   await seedM17(db);
   await seedM18(db);
+  await seedM19(db);
+
+  console.log('[seed] 开始初始化 AI 智能体规范知识库、默认记忆与主动巡检基线...');
+  await seedAiAgent(db, adminId);
 
   console.log('[seed] 全量初始化完成！');
 }

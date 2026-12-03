@@ -139,6 +139,19 @@ export function AiRightSidebar({
           <span>一键智能预警汇总与归因</span>
         </button>
 
+        <button
+          type="button"
+          onClick={() =>
+            onSendPrompt(
+              '排查二工区降雨对桥梁和梁场的影响，对照应急预案草拟情报板提示并安排无人机复核'
+            )
+          }
+          className="w-full rounded-xl border border-cyan-400/45 bg-cyan-500/15 hover:bg-cyan-500/25 px-3 py-2.5 text-xs font-semibold text-cyan-100 flex items-center justify-center gap-1.5 cursor-pointer"
+        >
+          <Sparkles size={14} />
+          <span>多专家协同：降雨应急闭环推演</span>
+        </button>
+
         <button type="button" className="dock-btn w-full justify-center" onClick={onGoOverview}>
           <MapPin size={12} />
           <span>返回全线三维沙盘</span>
@@ -175,6 +188,43 @@ export function AiRightSidebar({
                 {wf.label}
               </button>
             ))}
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-emerald-400/35 bg-[#08253a]/80 p-2.5">
+          <div className="text-[11.5px] font-semibold text-emerald-200 mb-2 flex items-center gap-1.5">
+            <Sparkles size={13} />
+            <span>真实业务闭环派单（L1 可编辑写库）</span>
+          </div>
+          <div className="grid grid-cols-1 gap-1.5">
+            <button
+              type="button"
+              onClick={() => onSendPrompt('新建二工区防汛排水与临边防护安全隐患整改单')}
+              className="text-left rounded-lg border border-emerald-400/35 bg-emerald-500/10 hover:bg-emerald-500/20 px-2.5 py-1.5 text-xs text-emerald-100 cursor-pointer"
+            >
+              新建安全隐患单（真实写入安全台账）
+            </button>
+            <button
+              type="button"
+              onClick={() => onSendPrompt('发起二工区梁场与拌合站质量复检预警单')}
+              className="text-left rounded-lg border border-emerald-400/35 bg-emerald-500/10 hover:bg-emerald-500/20 px-2.5 py-1.5 text-xs text-emerald-100 cursor-pointer"
+            >
+              发起质量复检预警（真实写入质量台账）
+            </button>
+            <button
+              type="button"
+              onClick={() => onSendPrompt('派发二工区强降雨排水与环保核查整改单')}
+              className="text-left rounded-lg border border-emerald-400/35 bg-emerald-500/10 hover:bg-emerald-500/20 px-2.5 py-1.5 text-xs text-emerald-100 cursor-pointer"
+            >
+              派发环境气象核查（真实写入环境台账）
+            </button>
+            <button
+              type="button"
+              onClick={() => onSendPrompt('草拟二工区施工保通情报板发布单')}
+              className="text-left rounded-lg border border-cyan-400/35 bg-cyan-500/10 hover:bg-cyan-500/20 px-2.5 py-1.5 text-xs text-cyan-100 cursor-pointer"
+            >
+              草拟情报板发布单（支持L1待审/L2下发）
+            </button>
           </div>
         </div>
 

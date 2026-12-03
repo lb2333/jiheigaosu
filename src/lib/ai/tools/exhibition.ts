@@ -201,11 +201,11 @@ export async function runComposeExhibitionTour(params: {
       },
       {
         sceneNo: 4,
-        title: '平安百年品质工程与本质安全闭环',
-        sectionName: '三工区 · 通肯河特大桥梁区',
-        stake: brTongken?.stake ?? 'K71+200',
-        narration: `围绕「平安百年品质工程」创建，平台已立项推进${topics.length}项品质专题，叠加无人机巡检、视频AI预警与沿线环境测点，目前安全隐患销项率达${closedPct}%，并同步落实黑土地表土剥离复垦全周期保护。`,
-        keyStats: [`品质专题 ${topics.length} 项`, `隐患闭环 ${closedPct}%`],
+        title: '建管运一体收尾 · 绿色示范与运营预留演进',
+        sectionName: '全线收官 · 建管运一体',
+        stake: brTongken?.stake ?? 'K71+200 → K146+800',
+        narration: `围绕「平安百年品质工程」创建，平台已立项推进${topics.length}项品质专题，叠加无人机巡检、一源多用影像、天气联动与黑土地表土剥离复垦全周期保护，安全隐患销项率达${closedPct}%。同时平台并非建设期一次性大屏，已在「13 运营预留模块」预留养护管理与机电运维位置及北龙对接接口，实现建管运一体化平滑演进。`,
+        keyStats: [`品质专题 ${topics.length} 项`, `隐患闭环 ${closedPct}%`, '建管运一体预留'],
         cesiumTarget: { targetType: 'roamingStation', targetId: 'br_l4', label: '通肯河大桥' },
       }
     );

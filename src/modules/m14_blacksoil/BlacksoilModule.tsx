@@ -43,7 +43,7 @@ export function BlacksoilModule({ subPageId }: { subPageId: string }) {
     if (opts) {
       pendingNavBridge = { ...opts };
     }
-    router.push(`/blacksoil/${target}`);
+    router.push(`/environment/${target}`);
   }
 
   const normalizedSub =

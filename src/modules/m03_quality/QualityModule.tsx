@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { usePlatformStore } from '@/lib/store/platform-store';
+import { DataOriginBadge } from '@/components/ui/DataOriginBadge';
 import type { QualityModalPayload } from './QualityModal';
 import { DEFAULT_SECTIONS, periodForDate, type QualitySubPageProps } from './components/shared';
 import type { QualitySectionMetric, QualitySubPageId } from './types';
@@ -73,6 +74,14 @@ const TraceSubPage = dynamic(
   }
 );
 
+const QualityVideoSubPage = dynamic(
+  () => import('./components/QualityVideoSubPage').then((m) => m.QualityVideoSubPage),
+  {
+    ssr: false,
+    loading: () => <div className="m03-loading">正在按需加载质量视频监控…</div>,
+  }
+);
+
 const LazyQualityModal = dynamic(
   () => import('./QualityModal').then((m) => m.QualityModal),
   { ssr: false }
@@ -81,7 +90,7 @@ const LazyQualityModal = dynamic(
 export function QualityModule({ subPageId }: { subPageId: string }) {
   const router = useRouter();
   const activeSub: QualitySubPageId = (
-    ['overview', 'lab', 'mixing', 'pavement', 'beamYard', 'spectrum', 'issues', 'trace'].includes(subPageId)
+    ['overview', 'lab', 'mixing', 'pavement', 'beamYard', 'spectrum', 'issues', 'trace', 'video'].includes(subPageId)
       ? subPageId
       : 'overview'
   ) as QualitySubPageId;
@@ -168,6 +177,8 @@ export function QualityModule({ subPageId }: { subPageId: string }) {
       <SpectrumSubPage {...subPageProps} />
     ) : activeSub === 'trace' ? (
       <TraceSubPage {...subPageProps} />
+    ) : activeSub === 'video' ? (
+      <QualityVideoSubPage {...subPageProps} />
     ) : activeSub === 'issues' ? (
       <IssuesSubPage {...subPageProps} />
     ) : (
@@ -176,7 +187,19 @@ export function QualityModule({ subPageId }: { subPageId: string }) {
 
   return (
     <section id="moduleStageHost" className="module-stage-host active mode-opaque">
-      <div className="m03-page">{subpage}</div>
+      <div className="m03-page">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 mb-2 rounded-lg border border-sky-400/25 bg-[#081d42]/75 text-xs text-sky-100">
+          <span>
+            <strong className="text-cyan-300">03 质量管理</strong>
+            <span className="ml-2 text-sky-200/80">专项系统（交校）接入展示为主 · 办理状态以负责业务的原系统为准</span>
+          </span>
+          <DataOriginBadge
+            kind="external_jiaoxiao"
+            detail="拌合/试验/梁场/摊铺按专项系统口径汇总"
+          />
+        </div>
+        {subpage}
+      </div>
 
       {modalPayload ? (
         <LazyQualityModal

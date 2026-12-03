@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { getGlobalCesiumEngine } from '@/lib/cesium/engine';
 import { usePlatformStore } from '@/lib/store/platform-store';
@@ -11,6 +12,13 @@ import { ReportsSubPage } from './components/ReportsSubPage';
 import { RoutesSubPage } from './components/RoutesSubPage';
 import { TasksSubPage } from './components/TasksSubPage';
 import './m09.css';
+
+const DevicesSubPage = dynamic(() => import('./components/DevicesSubPage').then((m) => m.DevicesSubPage), { ssr: false });
+const ChecklistSubPage = dynamic(() => import('./components/ChecklistSubPage').then((m) => m.ChecklistSubPage), { ssr: false });
+const PreflightSubPage = dynamic(() => import('./components/PreflightSubPage').then((m) => m.PreflightSubPage), { ssr: false });
+const MediaSubPage = dynamic(() => import('./components/MediaSubPage').then((m) => m.MediaSubPage), { ssr: false });
+const AlgoVerifySubPage = dynamic(() => import('./components/AlgoVerifySubPage').then((m) => m.AlgoVerifySubPage), { ssr: false });
+const RecheckSubPage = dynamic(() => import('./components/RecheckSubPage').then((m) => m.RecheckSubPage), { ssr: false });
 
 interface UavNavBridge {
   taskStatus?: string;
@@ -50,7 +58,7 @@ export function UavModule({ subPageId }: { subPageId: string }) {
 
   const isInteractive = subPageId === 'overview' || subPageId === 'routes';
 
-  // Align CesiumMode: interactive ONLY for 'overview' and 'routes'; opaque for 'live', 'tasks', 'hazards', 'reports'
+  // Align CesiumMode: interactive ONLY for 'overview' and 'routes'; opaque for others
   useEffect(() => {
     setCesiumMode(isInteractive ? 'interactive' : 'opaque');
 
@@ -76,7 +84,8 @@ export function UavModule({ subPageId }: { subPageId: string }) {
     if (opts) {
       pendingNavBridge = { ...opts };
     }
-    router.push(`/uav/${targetSubPage}`);
+    const normalized = targetSubPage === 'hazards' ? 'ai' : targetSubPage;
+    router.push(`/safety/uav-${normalized}`);
   }
 
   function handleNavigateSafety() {
@@ -87,34 +96,45 @@ export function UavModule({ subPageId }: { subPageId: string }) {
 
   return (
     <section id="moduleStageHost" className={stageClass}>
-      {subPageId === 'tasks' ? (
+      {subPageId === 'devices' ? (
+        <DevicesSubPage activeSectionId={activeSectionId} showToast={showToast} />
+      ) : subPageId === 'tasks' ? (
         <TasksSubPage
           activeSectionId={activeSectionId}
           initialStatusFilter={bridge.taskStatus}
           initialSelectedTaskId={bridge.selectedTaskId}
           onSectionChange={setActiveSectionId}
-          onNavigateLive={(taskId) =>
-            handleNavigate('live', { selectedTaskId: taskId })
-          }
+          onNavigateLive={(taskId) => handleNavigate('live', { selectedTaskId: taskId })}
           showToast={showToast}
         />
+      ) : subPageId === 'checklist' ? (
+        <ChecklistSubPage showToast={showToast} />
       ) : subPageId === 'routes' ? (
-        <RoutesSubPage
-          activeSectionId={activeSectionId}
-          showToast={showToast}
-        />
+        <RoutesSubPage activeSectionId={activeSectionId} showToast={showToast} />
+      ) : subPageId === 'preflight' ? (
+        <PreflightSubPage activeSectionId={activeSectionId} showToast={showToast} />
       ) : subPageId === 'live' ? (
         <LiveSubPage
           activeSectionId={activeSectionId}
           initialTaskId={bridge.selectedTaskId}
           showToast={showToast}
         />
-      ) : subPageId === 'hazards' ? (
+      ) : subPageId === 'media' ? (
+        <MediaSubPage activeSectionId={activeSectionId} showToast={showToast} />
+      ) : subPageId === 'ai' || subPageId === 'hazards' ? (
         <HazardsSubPage
           activeSectionId={activeSectionId}
           initialStatusFilter={bridge.hazardStatus}
           onSectionChange={setActiveSectionId}
           onNavigateRoutes={() => handleNavigate('routes')}
+          onNavigateSafety={handleNavigateSafety}
+          showToast={showToast}
+        />
+      ) : subPageId === 'algo-verify' ? (
+        <AlgoVerifySubPage showToast={showToast} />
+      ) : subPageId === 'recheck' ? (
+        <RecheckSubPage
+          activeSectionId={activeSectionId}
           onNavigateSafety={handleNavigateSafety}
           showToast={showToast}
         />

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getGlobalCesiumEngine } from '@/lib/cesium/engine';
+import { DataOriginBadge } from '@/components/ui/DataOriginBadge';
 import { usePlatformStore } from '@/lib/store/platform-store';
 import { AttendanceSubPage } from './components/AttendanceSubPage';
 import { OrgSubPage } from './components/OrgSubPage';
@@ -106,6 +107,13 @@ export function StaffModule({ subPageId }: { subPageId: string }) {
 
   return (
     <section id="moduleStageHost" className="module-stage-host active mode-opaque">
+      <div className="px-4 pt-2.5 pb-1 flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs text-sky-200/85">
+          <strong className="text-cyan-300">06 全周期管理 · 人员管理</strong>
+          <span className="ml-2">参建组织与关键岗位台账（动态考勤及证书到期预警仅在接口与日期字段确认后接入）</span>
+        </span>
+        <DataOriginBadge kind="conditional" label="动态考勤·条件性接口接入" />
+      </div>
       {normalizedSubPage === 'attendance' ? (
         <AttendanceSubPage
           activeSectionId={activeSectionId}
@@ -113,7 +121,7 @@ export function StaffModule({ subPageId }: { subPageId: string }) {
           onSectionChange={setActiveSectionId}
           onJumpOrgProfile={(staffId) => {
             pendingNavBridge = { selectedStaffId: staffId };
-            router.push('/staff/org');
+            router.push('/lifecycle/org');
           }}
           showToast={showToast}
         />
@@ -124,7 +132,7 @@ export function StaffModule({ subPageId }: { subPageId: string }) {
           onSectionChange={setActiveSectionId}
           onJumpAttendance={(roleCode) => {
             pendingNavBridge = roleCode ? { selectedRoleCode: roleCode } : {};
-            router.push('/staff/attendance');
+            router.push('/lifecycle/attendance');
           }}
           showToast={showToast}
         />

@@ -42,6 +42,7 @@ export function AiFloatingDrawerBody() {
   const [isSpeaking, setIsSpeaking] = useState(false);
 
   const activeSectionId = usePlatformStore((s) => s.activeSectionId);
+  const aiPageContext = usePlatformStore((s) => s.aiPageContext);
   const cesiumMode = usePlatformStore((s) => s.cesiumMode);
   const setActiveSectionId = usePlatformStore((s) => s.setActiveSectionId);
   const setSelectedPoiId = usePlatformStore((s) => s.setSelectedPoiId);
@@ -51,9 +52,11 @@ export function AiFloatingDrawerBody() {
 
   const selectedModelRef = useRef(selectedModelId);
   const activeSectionRef = useRef(activeSectionId);
+  const pageContextRef = useRef(aiPageContext);
   const scrollEndRef = useRef<HTMLDivElement | null>(null);
   selectedModelRef.current = selectedModelId;
   activeSectionRef.current = activeSectionId;
+  pageContextRef.current = aiPageContext;
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -80,6 +83,7 @@ export function AiFloatingDrawerBody() {
           scenario: 'drawer',
           modelId: selectedModelRef.current,
           activeSectionId: activeSectionRef.current,
+          pageContext: pageContextRef.current,
         }),
       }),
     []
@@ -172,6 +176,22 @@ export function AiFloatingDrawerBody() {
           onTranscriptFinal={handleSend}
         />
       </div>
+
+      {aiPageContext && (
+        <div className="px-3 py-1.5 border-b border-sky-400/20 bg-[#05142e]/85 flex items-center justify-between gap-2 text-[11px]">
+          <span className="text-sky-200 truncate">
+            感知当前页：<strong className="text-cyan-200">{aiPageContext.moduleName}</strong> ·{' '}
+            {aiPageContext.subPageName}
+          </span>
+          <button
+            type="button"
+            onClick={() => handleSend('分析当前页异常态势并给出处置建议')}
+            className="shrink-0 px-2 py-0.5 rounded border border-cyan-400/45 bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-200 cursor-pointer"
+          >
+            诊断当前页
+          </button>
+        </div>
+      )}
 
       <div className="ai-messages" id="aiMessages">
         {messages.map((m) => (

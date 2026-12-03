@@ -1,6 +1,6 @@
 # G1211吉黑高速明水至北安段工程建设项目综合管理平台 — Next.js 全栈架构交接规范（HANDOFF）
 
-> 本平台已由原生 HTML/JS 原型全面升级为 **Next.js 16 + React 19 + TypeScript + Tailwind CSS v4 + PostgreSQL 16 + Drizzle ORM + Better Auth RBAC + Vercel AI SDK + Nginx** 全栈生产架构，全量 **17 模块 / 72 页已 100% 完成原生 React 全栈实现**（原 Strangler Fig 双轨兼容层 `LegacyModuleHost`、`public/legacy/`、`legacy-compat.css` 与 `legacy-data.ts` 已全面退役清理）。
+> 本平台已全面升级为 **Next.js 16 + React 19 + TypeScript + Tailwind CSS v4 + PostgreSQL 16 + Drizzle ORM + Better Auth RBAC + Vercel AI SDK + Nginx** 全栈生产架构。2026-12-02 按《吉黑高速明北项目展厅综合管理平台开发框架整体构思情况说明》完成 **13 一级模块 / 85 规范页全栈重构**（顶栏 12 项一级菜单含 `11 系统管理` + `12 AI 小助手` 浮球/4页工作台 + `13 运营预留模块` 零虚构框架）。
 
 ---
 
@@ -59,7 +59,7 @@
 | ✅ 原生全栈 | `17. 施工保通管理` | `/traffic/*` | 6 页 | `src/modules/m17_traffic/` + `/api/v1/m17/*` (`schemes`, `schemes/[id]`, `monitor`, `los`, `strategies`, `strategies/[id]`, `patrols`, `patrols/[id]`) + `src/db/schema/domains/m17.ts`（保通导改/瓶颈监测/服务水平/分段调速/保通巡查/执行评估） |
 | ✅ 原生全栈 | `14. 黑土地保护` | `/blacksoil/*` | 3 页 | `src/modules/m14_blacksoil/` + `/api/v1/m14/*` (`overview`, `parcels`, `parcels/[id]`, `issues`, `issues/[id]`) + `src/db/schema/domains/m14.ts`（保护总览 + `SplitImageCompare` 卷帘影像与相交矢量对比 + 核查整改闭环） |
 | ✅ 原生全栈 | `15. 系统管理` | `/system/*` | 6 页 | `src/modules/m15-system/` + Better Auth RBAC + PostgreSQL 审计日志 |
-| ✅ 原生全栈 | `16. AI助手` | `/ai/*` | 3 页 | `src/modules/m16-ai/` + AI SDK v7 `ToolLoopAgent` / 多模型故障转移（`qwen4-max` / `deepseek-v4.1-flash-1017` / `qwen3.8-flash` / 本地全业务引擎）/ 14 域工具与人工确认门禁 |
+| ✅ 原生全栈 | `16. AI助手` | `/ai/*` | 4 页 | `src/modules/m16-ai/` + AI SDK v7 双模工程智能体（5 专家子智能体协同 / 8 大真实事务写库闭环 / 主动巡检早报 / PG 原生规范知识库 RAG / 长期记忆 / `/ai/center` 运行轨迹监控） |
 
 ---
 
@@ -106,3 +106,18 @@
   - **AI SDK v7 `ToolLoopAgent` 与全业务工具矩阵**：新增 `src/lib/ai/agent.ts`、`src/lib/ai/tools/*` 与 `src/lib/ai/local-engine.ts`，完整覆盖表 17 六大核心能力——① 14 业务域自然语言检索与安全跳转；② 跨模块 6 维对象全景穿透（进度/质量/安全/计量/备料/环境）；③ 6 类智能预警聚合与原因/责任定位；④ **梁场、质量、进度、备料**四大专项深度诊断（好在哪/差在哪/原因/建议）；⑤ 展厅 4 幕汇报讲解词编排与 Cesium 三维视角联动；⑥ 分步业务办理引导与重点待办推送。
   - **可信可控底线与前端工作台升级**：全工具统一附带 `_evidence` 数据溯源角标与“未接入如实说明”约束；涉及无人机、情报板、限速策略、监控抓拍与重点待办写入强制启用 `toolApproval: 'user-approval'` + `experimental_toolApprovalSecret` 及 `/api/ai/device-confirm`（RBAC `viewer` 403 拦截、授权确认后写入 `audit_logs`）；新增 `src/lib/ai/quick-prompts.ts` 覆盖展厅讲解（6 条）、管理研判（8 条）、一线办理（8 条）与悬浮抽屉（8 枚芯片）全场景快捷指令；前端新建 `ModelSelector.tsx`、`VoiceControlBar.tsx`（浏览器原生 Web Speech API 语音多轮提问与 TTS 播报，零外部 CDN）、`AiMessageRenderer.tsx`（6 类结构化业务卡片与确认门禁卡，淘汰原始 JSON 渲染）及三场景差异化 `AiRightSidebar.tsx` 并同步升级 `AiFloatingDrawerBody.tsx`。
   - **验收结果**：`pnpm typecheck` 0 报错、`pnpm build`（80/80 路由）通过、`pnpm smoke:next` 76/76 全量巡检通过、`node tests/verify-ai-upgrade.mjs` 验证 4 模型切换、0 处 404、6 大功能与四大专项查库、人工确认门禁与 RBAC 403 拦截及 3 个 `/ai/*` 页面渲染全部通过。
+- **工程级全链路智能体升级（2026-12-02 · 双模规划 + 5 专家协同 + 真写库闭环 + 主动巡检与 RAG 版）**：
+  - **PostgreSQL 16 智能体底座（零外部中间件）**：`src/db/schema/ai.ts` 新增 6 张表（`ai_agent_runs`、`ai_agent_run_steps`、`ai_patrol_reports`、`ai_memories`、`ai_knowledge_docs`、`ai_knowledge_chunks`）；新增 `src/db/seed-ai-agent.ts` 预置 8 份高频工程规范与应急预案条款切片、4 条项目默认记忆及基线主动巡检快照。
+  - **双模同构规划与 5 专家子智能体**：新增 `src/lib/ai/orchestrator/{specialists,planner,run-tracker}.ts`，按领域划分为「进度与备料」「质量与梁场」「安全环保黑土」「设备保通与空地」「展厅与三维导览」5 大专家子智能体（AI SDK v7 `ToolLoopAgent` 步数上限提升至 10 步 + 专属工具子集）；`local-engine.ts` 同步升级多步剧本编排引擎，离线 `local-db` 与远端大模型共享同一套 `AgentPlanCard`、`KnowledgeCitationCard`、`ActionDraftCard` 协议与运行轨迹记录。
+  - **L0/L1/L2 三级门禁与 8 大真实业务表闭环**：新增 `src/lib/ai/action-draft-specs.ts`、`src/lib/ai/tools/real-actions.ts` 与 `/api/ai/actions/execute`，经操作员可编辑参数确认并校验 Better Auth RBAC 后，通过 `db.transaction()` 真实写入 `safety_hazards`（`AI-AQ-*`）、`quality_issues`（`AI-ZL-*`）、`env_inspection_issues`（`AI-HC-*`）、`focus_items`、`publish_orders`/`publish_boards`/`publish_receipts`（`AI-FB-*`）、`uav_tasks`/`uav_fleet`/`uav_live_events`（`AI-UAV-*`）、`speed_strategies`（`AI-CL-*`）、`video_evidence_captures` 及 `audit_logs`；原 `device-control.ts` 同步接入真实写库。
+  - **主动巡检、规范知识库、长期记忆与 `/ai/center` 工作台**：新增 `src/lib/ai/patrol-engine.ts`、`src/lib/ai/tools/{knowledge,memory}.ts` 及 `/api/ai/{patrol,knowledge,memory,runs}` 4 套接口；`src/lib/modules/registry.ts` 注册第 4 子页 `/ai/center`（`AiAgentCenterView.tsx` 承载主动巡检早报一键闭环、PG 规范 RAG 检索与上传切片、长期记忆启停管理、Agent Run 执行轨迹监控）；新增 `AgentCards.tsx`，并升级 `AiFloatingDrawer` 与 `platform-store.ts` 实现全平台页面上下文感知（`aiPageContext`）与主动巡检未读红点提醒。
+  - **验收结果**：`pnpm db:push && pnpm db:seed` 通过、`pnpm typecheck` 0 报错、`pnpm build`（85/85 路由）通过、`node tests/verify-ai-upgrade.mjs`（10/10 回归）通过、`node tests/verify-ai-agent.mjs`（9/9 复合规划/RAG/RBAC 403/真实跨模块写库回查/主动巡检/记忆/轨迹/`/ai/center`/抽屉感知）全部通过、`pnpm smoke:next` **77 / 77 全路由巡检**全部通过。
+- **13 模块架构重组与展示口径全栈升级（2026-12-02 · 对齐 12.1 开发框架）**：
+  - **13 模块 / 85 规范页与零 404 重定向**：`src/lib/modules/registry.ts` 重组为 `01 综合首页(4)`、`02 进度管理(9，含计量4+现场影像进度)`、`03 质量管理(9，含拌合3专口+质量视频监控)`、`04 安全管理(21，分组：安全闭环5/无人机巡检12/视频监控4)`、`05 平安百年品质工程(2，恢复顶栏一级)`、`06 全周期管理(8，分组：人员2/机械2/备料4)`、`07 智慧提速(5)`、`08 信息发布(5)`、`09 施工保通与交通组织(6)`、`10 环境监测(4，含天气汇报+黑土地保护3页)`、`11 系统管理(6，已合入顶栏一级菜单)`、`12 AI 小助手(4页工作台+全站浮球)`、`13 运营预留模块(2，养护管理/机电运维·零虚构框架)`；`SubNavBar.tsx` 升级支持分组胶囊与 21 页全览矩阵，`[module]/page.tsx` 与 `[subPage]/page.tsx` 通过 `LEGACY_ROUTE_REDIRECTS` 实现旧路径零 404 平滑重定向。
+  - **跨主线一源多用影像 & 增量数据库**：`m10.ts`（`video_cameras.usage_tags`）、`m09.ts`（`uav_media_assets`、`uav_checklists`、`uav_algo_validations`）、`m18.ts`（`env_weather_reports`）、`m19.ts`（`ops_reserved_contracts` 仅契约元数据、严禁虚构运营表）；新建 `/api/v1/media/shared`（按 `progress`/`quality`/`safety` 用途筛选不重复取证）、`/api/v1/m09/{media,checklists,algo-verify}`、`/api/v1/m18/weather-reports` 与 `/api/v1/m19/reserve-blueprint`；新建全平台 `DataOriginBadge.tsx` 七态口径组件并严格落实黑土地无确认问题时销项率显示 `—`。
+  - **12 AI 小助手与专属仓库 Skill 体系**：同步升级 `src/lib/ai/{route-catalog,agent,local-engine,quick-prompts}.ts`、`specialists.ts`、`domain-query.ts`（新增 `operations` 零虚构域）及 `exhibition.ts` 四幕建管运导览；沉淀 3 个仓库级 Agent Skill（`.agents/skills/jihei-13mod-architecture/`、`jihei-media-dedup-governance/`、`jihei-exhibition-qa-verifier/`）。
+  - **验收结果**：`pnpm db:push && pnpm db:seed` 通过、`pnpm typecheck` 0 报错、`pnpm build`（91/91 路由 + standalone）通过、`pnpm smoke:next`（**85/85 规范路由 + 6 项旧路径重定向 + 共享影像/无人机/天气/运营预留 API + Ctrl+K**）全部通过、`node tests/verify-ai-upgrade.mjs`（含运营预留反幻觉断言）与 `node tests/verify-ai-agent.mjs` 全部通过。
+- **壳层交互与大屏展示收口（2026-12-02）**：
+  - **顶栏与次级栏优化**：`TopHeader.tsx` 与 `platform-shell.css` 放大一级菜单字体（`14.5px~17px`、`font-weight: 600`）并将「系统管理」直接合入顶部一级菜单（`system.showInTopNav: true`），同步移除次级栏右侧冗余齿轮按钮 `#sysManageBtn`。
+  - **AI 悬浮抽屉防重叠**：`AiFloatingDrawerBody.tsx` 与 `platform-shell.css` 扩宽抽屉至 `min(430px, calc(100vw - 32px))` 并收紧标题截断与输入栏弹性约束，彻底解决标题/按钮与输入区重叠问题。
+  - **工区选择器零裁切与实时时钟**：`SubNavBar.tsx` 修复 `.section-filters` 左右负向溢出裁切，并通过 `ResizeObserver` + `useLayoutEffect` 在空间充裕时平铺 6 枚工区按钮、密集/窄屏下自动切换为紧凑下拉面板 `#sectionDropdownBtn` / `#sectionDropdownPopover`（1366/1440/1600/1920 实测零裁切）；`#globalDateText` 升级为 `YYYY-MM-DD HH:mm:ss` 每秒实时刷新时钟（保留点击切换统计基准日期）。`pnpm smoke:next` 全量 **85/85** 路由、多分辨率工区无裁切及实时时钟断言全部通过。

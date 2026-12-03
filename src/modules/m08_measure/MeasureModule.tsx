@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { usePlatformStore } from '@/lib/store/platform-store';
+import { DataOriginBadge } from '@/components/ui/DataOriginBadge';
 import type { ActiveModalState } from './MeasureModals';
 import { dateToPeriod, DEFAULT_SECTIONS } from './components/shared';
 import type { MeasureContract, MeasureRecord } from './types';
@@ -117,7 +118,7 @@ export function MeasureModule({ subPageId }: { subPageId: string }) {
         ...(payFilter !== undefined ? { rawPayStatus: payFilter } : {}),
         rawPage: 1,
       });
-      router.push('/measure/rawRecords');
+      router.push('/progress/measure-records');
     },
     [patchMeasureBridge, router]
   );
@@ -128,7 +129,7 @@ export function MeasureModule({ subPageId }: { subPageId: string }) {
         physFallbackSecId: targetSecId,
       });
       setActiveSectionId(targetSecId);
-      router.push('/measure/physicalCompare');
+      router.push('/progress/measure-compare');
     },
     [patchMeasureBridge, setActiveSectionId, router]
   );
@@ -210,6 +211,17 @@ export function MeasureModule({ subPageId }: { subPageId: string }) {
       className="module-stage-host active mode-opaque"
     >
       <div className="m08-page">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 mb-2 rounded-lg border border-sky-400/25 bg-[#081d42]/75 text-xs text-sky-100">
+          <span>
+            <strong className="text-cyan-300">02 进度管理 · 计量协同</strong>
+            <span className="ml-2 text-sky-200/80">计量数据与实物进度并列对照、口径不混同，申报审核仍在原计量系统办理</span>
+          </span>
+          <DataOriginBadge
+            kind="external_jiaoxiao"
+            label="计量同步 · 口径隔离"
+            detail="部分支付回传状态如实标注"
+          />
+        </div>
         {pageKey === 'sectionStats' ? (
           <SectionStatsSubPage
             onOpenModal={setModal}

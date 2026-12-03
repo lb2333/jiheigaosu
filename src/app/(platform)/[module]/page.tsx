@@ -1,5 +1,5 @@
 import { notFound, redirect } from 'next/navigation';
-import { getModuleDef } from '@/lib/modules/registry';
+import { getModuleDef, resolveLegacyRedirect } from '@/lib/modules/registry';
 
 export default async function ModuleIndexPage({
   params,
@@ -7,6 +7,10 @@ export default async function ModuleIndexPage({
   params: Promise<{ module: string }>;
 }) {
   const { module } = await params;
+  const legacyTarget = resolveLegacyRedirect(module);
+  if (legacyTarget) {
+    redirect(legacyTarget);
+  }
   const mod = getModuleDef(module);
   if (!mod || !mod.subPages.length) {
     notFound();

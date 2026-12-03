@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getGlobalCesiumEngine } from '@/lib/cesium/engine';
+import { DataOriginBadge } from '@/components/ui/DataOriginBadge';
 import { usePlatformStore } from '@/lib/store/platform-store';
 import { OverviewSubPage } from './components/OverviewSubPage';
 import { ReportSubPage } from './components/ReportSubPage';
@@ -97,11 +98,18 @@ export function MaterialModule({ subPageId }: { subPageId: string }) {
       batchId: opts?.batchId,
       seq: prev.seq + 1,
     }));
-    router.push(`/material/${target}`);
+    router.push(`/lifecycle/material-${target}`);
   }
 
   return (
     <section id="moduleStageHost" className="module-stage-host active mode-opaque">
+      <div className="px-4 pt-2.5 pb-1 flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs text-sky-200/85">
+          <strong className="text-cyan-300">06 全周期管理 · 全周期备料</strong>
+          <span className="ml-2">聚焦计划/进场/库存/缺口及检验与现场影像关联（不推定采购、合同与结算）</span>
+        </span>
+        <DataOriginBadge kind="live" label="备料台账·关联检验与现场影像" />
+      </div>
       {subPageId === 'report' ? (
         <ReportSubPage
           activeSectionId={activeSectionId}

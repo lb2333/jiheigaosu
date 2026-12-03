@@ -1,3 +1,22 @@
+export type SpecialistId =
+  | 'progress_material'
+  | 'quality_beam'
+  | 'safety_env'
+  | 'device_traffic'
+  | 'exhibition_3d';
+
+export type RiskLevel = 'L0' | 'L1' | 'L2';
+
+export type RealActionType =
+  | 'create_safety_hazard'
+  | 'dispatch_quality_issue'
+  | 'create_env_inspection'
+  | 'push_todo_task'
+  | 'draft_vms_publish'
+  | 'dispatch_uav_task'
+  | 'propose_speed_strategy'
+  | 'trigger_camera_capture';
+
 export interface AiEvidence {
   sources: string[];
   queriedAt: string;
@@ -5,6 +24,106 @@ export interface AiEvidence {
   recordCount: number;
   coverage: 'connected' | 'partial' | 'unconnected';
   missingNote?: string;
+}
+
+export interface AgentPlanStep {
+  stepNo: number;
+  title: string;
+  specialist: SpecialistId;
+  specialistLabel: string;
+  toolName?: string;
+  riskLevel: RiskLevel;
+  status: 'pending' | 'running' | 'awaiting_approval' | 'done' | 'denied' | 'failed';
+  summary?: string;
+  durationMs?: number;
+}
+
+export interface AgentPlanCard {
+  cardType: 'agent_plan';
+  runId: string;
+  goal: string;
+  engineMode: 'remote-llm' | 'local-playbook';
+  primarySpecialist: SpecialistId;
+  primarySpecialistLabel: string;
+  specialists: Array<{ id: SpecialistId; label: string }>;
+  memoryCount: number;
+  pageContextLabel?: string;
+  steps: AgentPlanStep[];
+  _evidence?: AiEvidence;
+}
+
+export interface ActionDraftField {
+  key: string;
+  label: string;
+  type: 'text' | 'textarea' | 'select' | 'number' | 'checkbox';
+  required?: boolean;
+  placeholder?: string;
+  options?: Array<{ value: string; label: string }>;
+}
+
+export interface ActionDraftCard {
+  cardType: 'action_draft';
+  draftId: string;
+  runId?: string;
+  patrolReportId?: string;
+  patrolSuggestionId?: string;
+  actionType: RealActionType;
+  actionLabel: string;
+  riskLevel: 'L1' | 'L2';
+  targetTable: string;
+  summary: string;
+  impactNotice: string;
+  fields: ActionDraftField[];
+  defaultValues: Record<string, string | number | boolean>;
+  jumpHref: string;
+  jumpLabel: string;
+  _evidence?: AiEvidence;
+}
+
+export interface ActionExecutedCard {
+  cardType: 'action_executed';
+  status: 'executed' | 'denied';
+  actionType: RealActionType;
+  actionLabel: string;
+  riskLevel: 'L1' | 'L2';
+  recordId?: string;
+  affectedTables: string[];
+  operator?: string;
+  executedAt: string;
+  message: string;
+  jumpHref: string;
+  jumpLabel: string;
+  _evidence: AiEvidence;
+}
+
+export interface KnowledgeCitationItem {
+  chunkId: string;
+  docId: string;
+  docTitle: string;
+  docCode: string;
+  category: string;
+  sectionRef: string;
+  heading: string;
+  excerpt: string;
+  score: number;
+}
+
+export interface KnowledgeCitationCard {
+  cardType: 'knowledge_citation';
+  query: string;
+  totalHits: number;
+  summary: string;
+  citations: KnowledgeCitationItem[];
+  _evidence: AiEvidence;
+}
+
+export interface MemorySavedCard {
+  cardType: 'memory_saved';
+  memoryId: string;
+  scope: 'user' | 'project';
+  category: string;
+  content: string;
+  message: string;
 }
 
 export interface DomainDataCard {
@@ -172,6 +291,7 @@ export interface DeviceControlResultCard {
   commandSummary: string;
   executedAt: string;
   operator?: string;
+  recordId?: string;
   message: string;
   jumpHref: string;
   jumpLabel: string;
@@ -213,6 +333,11 @@ export interface CesiumFlyCard {
 }
 
 export type AiStructuredCard =
+  | AgentPlanCard
+  | ActionDraftCard
+  | ActionExecutedCard
+  | KnowledgeCitationCard
+  | MemorySavedCard
   | DomainDataCard
   | PanoramaCard
   | SmartAlertsCard

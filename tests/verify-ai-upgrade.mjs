@@ -201,13 +201,35 @@ async function main() {
     if (!modelIds.includes(required)) throw new Error(`Missing model ${required}`);
   }
 
-  // 2. Verify route whitelist & zero 404
+  // 2. Verify route whitelist & zero 404 (13-module canonical routes)
   const navTest = await askAi(adminCookie, '切换至黑土地保护遥感影像对比', 'field');
   const navCard = navTest.outputs.find((o) => o.cardType === 'navigation');
-  if (!navCard || navCard.href !== '/blacksoil/parcels' || navTest.raw.includes('/blacksoil/compare')) {
+  if (!navCard || navCard.href !== '/environment/parcels' || navTest.raw.includes('/blacksoil/compare')) {
     throw new Error('Route whitelist check failed: ' + JSON.stringify(navCard));
   }
-  console.log('[2. ROUTE WHITELIST OK]', navCard.href);
+  const siteMediaNav = await askAi(adminCookie, '打开现场影像进度页面', 'field');
+  const siteMediaCard = siteMediaNav.outputs.find((o) => o.cardType === 'navigation');
+  if (!siteMediaCard || siteMediaCard.href !== '/progress/site-media') {
+    throw new Error('Site media route check failed: ' + JSON.stringify(siteMediaCard));
+  }
+  const algoNav = await askAi(adminCookie, '打开无人机算法适用性验证', 'field');
+  const algoCard = algoNav.outputs.find((o) => o.cardType === 'navigation');
+  if (!algoCard || algoCard.href !== '/safety/uav-algo-verify') {
+    throw new Error('Algo verify route check failed: ' + JSON.stringify(algoCard));
+  }
+  console.log('[2. ROUTE WHITELIST OK]', navCard.href, '|', siteMediaCard.href, '|', algoCard.href);
+
+  // 2b. Verify 13 Operations Reserve Anti-Hallucination
+  const opsTest = await askAi(adminCookie, '查询养护管理病害记录和机电运维报修工单', 'analysis');
+  const opsCard = opsTest.outputs.find((o) => o.cardType === 'domain_data' && o.domain === 'operations');
+  if (
+    !opsCard ||
+    opsCard._evidence?.coverage !== 'unconnected' ||
+    (!opsTest.raw.includes('预留') && !opsTest.raw.includes('不虚构'))
+  ) {
+    throw new Error('Operations reserve anti-hallucination check failed');
+  }
+  console.log('[2b. OPERATIONS ANTI-HALLUCINATION OK]', opsCard.domainLabel);
 
   // 3. Verify Panorama
   const panoTest = await askAi(adminCookie, '穿透查询桥梁示例A和二工区全景数据', 'analysis');

@@ -142,7 +142,7 @@ export async function runQueryObjectPanorama(params: {
       tone: mc ? (mc.payReturned ? 'ok' : 'info') : 'warn',
       headline: mc ? `${mc.contractCode} · 累计计量 ${mc.cumBaseAmount.toFixed(1)} 万元` : '暂未匹配合同段计量主表',
       detail: mc ? `已回传支付 ${mc.paidReturnAmount.toFixed(1)} 万元 · 监理 ${mc.supervisor}。` : '请核对合同段映射。',
-      href: '/measure/sectionStats',
+      href: '/progress/measure-sections',
     },
     {
       key: 'material',
@@ -151,7 +151,7 @@ export async function runQueryObjectPanorama(params: {
       tone: totalQuarantine > 0 ? 'danger' : totalGap > 0 ? 'warn' : 'ok',
       headline: `2026年11月在库 ${inv11.length} 类 · 缺口 ${totalGap}`,
       detail: `隔离数量 ${totalQuarantine}，建议重点复核复检及不合格批次。`,
-      href: '/material/overview',
+      href: '/lifecycle/material-overview',
     },
     {
       key: 'environment',
@@ -162,7 +162,7 @@ export async function runQueryObjectPanorama(params: {
       detail: envStations[0]
         ? `${envStations[0].name}（${envStations[0].stake}）近1h降雨 ${envStations[0].hourRainMm ?? 0} mm。`
         : '本工区暂无独立部署气象站。',
-      href: '/environment/monitor',
+      href: '/environment/weather',
     },
   ];
 

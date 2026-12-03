@@ -115,7 +115,7 @@ export async function runBuildWorkflowGuide(params: {
         status: r.confirmStatus,
         dueDate: r.reportDate,
       })),
-      jumpHref: '/material/report',
+      jumpHref: '/lifecycle/material-report',
       jumpLabel: '前往备料报表管理',
       canPushTodo: true,
       _evidence: makeEvidence({

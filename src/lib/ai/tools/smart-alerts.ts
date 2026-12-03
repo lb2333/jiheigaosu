@@ -54,7 +54,7 @@ export async function runAggregateSmartAlerts(params: {
       owner: '环境监测值守与工区安全部',
       dueDate: w.validPeriod,
       reason: `${w.triggerLabel} ${w.triggerVal}，已触发阈值 ${w.thresholdVal}（${w.extraLabel} ${w.extraVal}）。`,
-      actionHref: '/environment/warning',
+      actionHref: '/environment/weather?tab=warnings',
       actionLabel: '处置天气预警',
     });
   }
@@ -117,7 +117,7 @@ export async function runAggregateSmartAlerts(params: {
       owner: `${m.yardName}材料主管`,
       dueDate: m.period,
       reason: `计划 ${m.planQty}、可用 ${m.usableQty}、缺口 ${m.gapQty}、隔离 ${m.quarantineQty}（状态：${m.status}）。`,
-      actionHref: '/material/overview',
+      actionHref: '/lifecycle/material-overview',
       actionLabel: '核查备料台账',
     });
   }

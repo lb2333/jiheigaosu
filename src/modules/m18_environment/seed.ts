@@ -1,6 +1,7 @@
 import {
   envInspectionIssues,
   envMonitoringStations,
+  envWeatherReports,
   envWeatherWarnings,
 } from '@/db/schema/domains/m18';
 
@@ -574,5 +575,82 @@ export async function seedM18(rawDb: unknown) {
       } as never);
   }
 
-  console.log('[seed-m18] 环境监测站(5)、灾害预警(3)、核查整改台账(4) 写入完成');
+  const weatherReports = [
+    {
+      id: 'WTR-20261125-01',
+      reportDate: '2026-11-25',
+      periodLabel: '14:00 强降雨加密过程汇报',
+      sectionScope: '二工区 · K32+450 桥梁示例A',
+      tempRangeC: '-1.5 ~ +2.1 ℃',
+      rainfallMm: 26.0,
+      visibilityKm: 3.8,
+      windLevel: '东北风 4~5 级',
+      weatherSummary: '二工区桥梁雨量站近 1 小时实测降雨 26.0 mm（超项目 25 mm/1h 阈值），当日累计 42.6 mm，桥头排水口与基坑周边易形成短时径流积水。',
+      trafficLinkTip: '已同步提示施工保通组加强 K26~K38 导改段积水警示与限速诱导巡查。',
+      progressLinkTip: '建议暂停二工区桥梁示例A桥面湿接缝及路基填筑湿作业，顺延至排水核查复通后恢复。',
+      reporter: '环境气象专席 · 值班员A',
+      status: '过程跟踪中' as const,
+      sortOrder: 1,
+    },
+    {
+      id: 'WTR-20261125-02',
+      reportDate: '2026-11-25',
+      periodLabel: '08:00 全线晨间天气例行汇报',
+      sectionScope: '全线（一至六工区）',
+      tempRangeC: '-4.2 ~ +1.8 ℃',
+      rainfallMm: 4.5,
+      visibilityKm: 8.5,
+      windLevel: '东北风 3~4 级',
+      weatherSummary: '全线早间气温偏低，一工区明水端气象站测得最低气温 -4.2 ℃，其余工区以零星小雨伴轻雾为主，能见度整体可控。',
+      trafficLinkTip: '已提示一工区明水端收费站衔接段留意早间桥面薄霜，维持常态化保通值守。',
+      progressLinkTip: '梁场示例A及拌合站需严格执行冬施保温棚温控与拌合水加热指标。',
+      reporter: '环境气象专席 · 值班员B',
+      status: '已发布' as const,
+      sortOrder: 2,
+    },
+    {
+      id: 'WTR-20261124-01',
+      reportDate: '2026-11-24',
+      periodLabel: '16:30 南部阵风过程复盘汇报',
+      sectionScope: '五工区、六工区',
+      tempRangeC: '-2.8 ~ +3.4 ℃',
+      rainfallMm: 1.2,
+      visibilityKm: 11.2,
+      windLevel: '西北阵风 6 级（11.8 m/s）',
+      weatherSummary: '五、六工区午后出现短时 6 级阵风，16:30 后风力回落至 3 级，建华枢纽及高墩起重作业已通过风速核验恢复正常。',
+      trafficLinkTip: '五、六工区施工导改锥桶与临时标牌巡检完好，无倒伏侵占车道现象。',
+      progressLinkTip: '昨日暂停的 2 小时高空架梁窗口已安排次日错峰补齐，总体周计划未受偏差影响。',
+      reporter: '环境气象专席 · 值班员A',
+      status: '已发布' as const,
+      sortOrder: 3,
+    },
+    {
+      id: 'WTR-20261120-01',
+      reportDate: '2026-11-20',
+      periodLabel: '10:00 寒潮降温专项过程汇报',
+      sectionScope: '全线（一至六工区）',
+      tempRangeC: '-7.5 ~ -1.2 ℃',
+      rainfallMm: 0.0,
+      visibilityKm: 15.0,
+      windLevel: '偏北风 4 级',
+      weatherSummary: '受冷空气过境影响全线气温下降 5℃，全线干燥无降水，路基压实及混凝土浇筑转入冬施温控管理。',
+      trafficLinkTip: '全线视野通透，保通断面车流运行正常。',
+      progressLinkTip: '拌合站出机温度与梁场蒸汽养护列入重点日检跟踪。',
+      reporter: '环境气象专席 · 值班员B',
+      status: '已发布' as const,
+      sortOrder: 4,
+    },
+  ];
+
+  for (const r of weatherReports) {
+    await db
+      .insert(envWeatherReports as never)
+      .values(r as never)
+      .onConflictDoUpdate({
+        target: envWeatherReports.id,
+        set: { ...r, updatedAt: new Date() },
+      } as never);
+  }
+
+  console.log('[seed-m18] 环境监测站(5)、灾害预警(3)、核查整改(4)、天气汇报(4) 写入完成');
 }

@@ -38,6 +38,12 @@ export const videoCameras = pgTable(
     resolution: text('resolution').notNull().default('1920×1080'),
     ip: text('ip').notNull(),
     faultNote: text('fault_note').notNull().default(''),
+    usageTags: jsonb('usage_tags')
+      .$type<Array<'progress' | 'quality' | 'safety'>>()
+      .notNull()
+      .default(['safety']),
+    linkedBatchCode: text('linked_batch_code').notNull().default(''),
+    linkedObjectCode: text('linked_object_code').notNull().default(''),
     sortOrder: integer('sort_order').notNull().default(0),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },

@@ -11,8 +11,14 @@ import { runAnalyzeSpecialTopic } from '@/lib/ai/tools/special-analysis';
 import { runComposeExhibitionTour, runFlyCesiumCamera } from '@/lib/ai/tools/exhibition';
 import { runBuildWorkflowGuide, runPushTodoTask } from '@/lib/ai/tools/workflow';
 import { runExecuteDeviceControl } from '@/lib/ai/tools/device-control';
+import { runSearchKnowledgeBase } from '@/lib/ai/tools/knowledge';
+import { runSaveAgentMemory } from '@/lib/ai/tools/memory';
+import { buildActionDraftCard } from '@/lib/ai/tools/real-actions';
 
-export function createJiheiAiTools(session?: AuthSession) {
+export function createJiheiAiTools(
+  session?: AuthSession,
+  opts?: { runId?: string; threadId?: string }
+) {
   return {
     querySectionProgress: tool({
       description: '查询吉黑高速明水至北安段一至六工区的施工进度、质量合格率、安全管控指标',
@@ -91,7 +97,7 @@ export function createJiheiAiTools(session?: AuthSession) {
 
     queryDomainData: tool({
       description:
-        '自然语言检索平台14个业务模块真实数据明细（进度、质量、安全、环境、人员、机械、备料、计量、无人机、视频、智慧提速、信息发布、施工保通、黑土地保护）并返回结构化数据卡片与合法跳转链接',
+        '自然语言检索平台13大模块真实数据明细（含进度、计量、质量、安全、无人机、视频、全周期人机料、提速、发布、保通、环境、黑土地及13运营预留框架）并返回结构化数据卡片与合法跳转链接',
       inputSchema: z.object({
         domain: z.enum([
           'progress',
@@ -108,6 +114,7 @@ export function createJiheiAiTools(session?: AuthSession) {
           'publish',
           'traffic',
           'blacksoil',
+          'operations',
         ]),
         sectionId: z
           .enum(['all', 'sec1', 'sec2', 'sec3', 'sec4', 'sec5', 'sec6'])
@@ -150,6 +157,65 @@ export function createJiheiAiTools(session?: AuthSession) {
           .optional(),
       }),
       execute: async (input) => runAnalyzeSpecialTopic(input),
+    }),
+
+    searchKnowledgeBase: tool({
+      description:
+        '检索平台内置及用户上传的工程施工规范、质量标准、安全制度、黑土地保护要点与极端天气应急预案，返回带精确条款编号的引用依据',
+      inputSchema: z.object({
+        query: z.string().describe('规范或预案检索关键词，如 强降雨 情报板、箱梁 张拉 压浆、冬施 温度、黑土地 表土剥离'),
+        category: z
+          .enum(['all', '施工规范', '应急预案', '质量标准', '安全制度', '黑土环保'])
+          .optional(),
+        limit: z.number().int().min(1).max(6).optional(),
+      }),
+      execute: async (input) => runSearchKnowledgeBase(input),
+    }),
+
+    saveAgentMemory: tool({
+      description:
+        '当用户明确要求记住某项个人偏好、重点盯控工区/结构物或工程管理常驻规则时，将其持久化写入长期记忆库',
+      inputSchema: z.object({
+        content: z.string().min(4).max(300).describe('需要记住的简洁规则或偏好'),
+        category: z
+          .enum(['preference', 'standing_rule', 'lesson_learned', 'focus_entity'])
+          .default('preference'),
+        scope: z.enum(['user', 'project']).default('user'),
+      }),
+      execute: async (input) =>
+        runSaveAgentMemory({
+          ...input,
+          threadId: opts?.threadId,
+          session,
+        }),
+    }),
+
+    draftBusinessAction: tool({
+      description:
+        '为真实业务表写入或现场设备控制生成可编辑的人工确认草稿卡片（L1/L2门禁）。支持：新建安全隐患单(create_safety_hazard)、发起质量复检单(dispatch_quality_issue)、派发环境核查单(create_env_inspection)、推送重点待办(push_todo_task)、草拟/下发情报板(draft_vms_publish)、派发无人机巡检任务(dispatch_uav_task)、调整区段限速策略(propose_speed_strategy)、监控球机抓拍取证(trigger_camera_capture)。前端展示可编辑表单，由操作员人工确认后真实事务写库。',
+      inputSchema: z.object({
+        actionType: z.enum([
+          'create_safety_hazard',
+          'dispatch_quality_issue',
+          'create_env_inspection',
+          'push_todo_task',
+          'draft_vms_publish',
+          'dispatch_uav_task',
+          'propose_speed_strategy',
+          'trigger_camera_capture',
+        ]),
+        summary: z.string().describe('给操作员看的动作摘要说明'),
+        defaultValues: z
+          .record(z.string(), z.union([z.string(), z.number(), z.boolean()]))
+          .describe('预填表单字段默认值，如 sectionId、location、title、line1、line2、uavId、innerLimitKmh 等'),
+      }),
+      execute: async ({ actionType, summary, defaultValues }) =>
+        buildActionDraftCard({
+          actionType,
+          summary,
+          defaultValues,
+          runId: opts?.runId,
+        }),
     }),
 
     composeExhibitionTour: tool({
@@ -199,7 +265,7 @@ export function createJiheiAiTools(session?: AuthSession) {
 
     requestDeviceControl: tool({
       description:
-        '向无人机、情报板VMS、智慧提速限速策略或监控球机下发设备控制指令（高危控制操作，必须先经人工确认再执行并记录审计日志）',
+        '向无人机、情报板VMS、智慧提速限速策略或监控球机下发设备控制指令（高危控制操作，必须先经人工确认再执行并真实写入业务台账和审计日志）',
       inputSchema: z.object({
         deviceType: z.enum(['uav_patrol', 'vms_publish', 'speed_limit', 'camera_capture']),
         targetId: z.string().describe('目标设备或区段ID，如 UAV-A01、VMS-BT-A01、QD-01、CAM-YD-A01'),
@@ -231,7 +297,7 @@ export function createJiheiAiTools(session?: AuthSession) {
       description:
         '根据模块名或页面需求解析为平台内经过白名单校验的合法跳转卡片（严禁返回未校验路由）',
       inputSchema: z.object({
-        moduleOrQuery: z.string().describe('模块ID或页面中文描述，如 黑土地影像对比、进度报表、智慧梁场'),
+        moduleOrQuery: z.string().describe('模块ID或页面中文描述，如 黑土地影像对比、进度报表、智慧梁场、智能体中心'),
         subPageId: z.string().optional(),
         reason: z.string().optional(),
       }),

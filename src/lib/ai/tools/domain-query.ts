@@ -12,6 +12,8 @@ import {
   materialReports,
   measureContracts,
   measureRecords,
+  opsReservedContracts,
+  poiObjects,
   progressCategoryStats,
   progressDetailItems,
   publishBoards,
@@ -28,6 +30,7 @@ import {
   trafficLosRecords,
   uavFleet,
   uavHazardClues,
+  uavMediaAssets,
   uavTasks,
   videoCameras,
   videoPlaybackAlarms,
@@ -51,7 +54,8 @@ export type QueryDomainKey =
   | 'speed'
   | 'publish'
   | 'traffic'
-  | 'blacksoil';
+  | 'blacksoil'
+  | 'operations';
 
 export async function runQueryDomainData(params: {
   domain: QueryDomainKey;
@@ -253,8 +257,8 @@ export async function runQueryDomainData(params: {
           status: s.status,
           tone: s.status === '超限' ? 'danger' : s.status === '在线' ? 'ok' : 'warn',
         })),
-        jumpHref: '/environment/monitor',
-        jumpLabel: '打开沿线环境监测',
+        jumpHref: '/environment/weather',
+        jumpLabel: '进入天气汇报与环境监测',
         _evidence: makeEvidence({
           sources: ['env_monitoring_stations', 'env_weather_warnings', 'env_inspection_issues'],
           recordCount: stations.length + warnings.length + inspections.length,
@@ -307,8 +311,8 @@ export async function runQueryDomainData(params: {
           status: m.status,
           tone: m.gapQty > 0 || m.quarantineQty > 0 ? 'warn' : 'ok',
         })),
-        jumpHref: '/material/overview',
-        jumpLabel: '打开备料管理总览',
+        jumpHref: '/lifecycle/material-overview',
+        jumpLabel: '进入全周期·备料总览',
         _evidence: makeEvidence({
           sources: ['material_inventory_items', 'material_reports'],
           period: '2026年11月',
@@ -353,8 +357,8 @@ export async function runQueryDomainData(params: {
           status: `${r.status} / ${r.payStatus}`,
           tone: r.payStatus === '已支付' ? 'ok' : r.payStatus === '未回传' ? 'info' : 'warn',
         })),
-        jumpHref: '/measure/overview',
-        jumpLabel: '打开计量管理总览',
+        jumpHref: '/progress/measure-overview',
+        jumpLabel: '进入进度管理·计量总览',
         _evidence: makeEvidence({
           sources: ['measure_contracts', 'measure_records'],
           recordCount: contracts.length + records.length,
@@ -395,8 +399,8 @@ export async function runQueryDomainData(params: {
           status: t.status,
           tone: t.status === '已完成' ? 'ok' : t.status === '执行中' ? 'info' : 'warn',
         })),
-        jumpHref: '/uav/overview',
-        jumpLabel: '打开无人机巡检总览',
+        jumpHref: '/safety/uav-overview',
+        jumpLabel: '进入安全管理·无人机巡检',
         _evidence: makeEvidence({
           sources: ['uav_fleet', 'uav_tasks', 'uav_hazard_clues'],
           recordCount: fleet.length + tasks.length + clues.length,
@@ -431,8 +435,8 @@ export async function runQueryDomainData(params: {
           status: c.status,
           tone: c.status === '在线' ? 'ok' : 'danger',
         })),
-        jumpHref: '/video/directory',
-        jumpLabel: '打开视频监控设备目录',
+        jumpHref: '/safety/video-directory',
+        jumpLabel: '进入安全管理·视频监控',
         _evidence: makeEvidence({
           sources: ['video_cameras', 'video_playback_alarms'],
           recordCount: cams.length + alarms.length,
@@ -468,8 +472,8 @@ export async function runQueryDomainData(params: {
           status: m.status,
           tone: m.status === '在岗' ? 'ok' : 'warn',
         })),
-        jumpHref: '/staff/org',
-        jumpLabel: '打开组织与人员台账',
+        jumpHref: '/lifecycle/org',
+        jumpLabel: '进入全周期·组织与人员',
         _evidence: makeEvidence({
           sources: ['staff_organizations', 'staff_members'],
           recordCount: orgs.length + members.length,
@@ -503,8 +507,8 @@ export async function runQueryDomainData(params: {
           status: `${e.entryStatus}/${e.useStatus}`,
           tone: e.useStatus === '在用' ? 'ok' : 'info',
         })),
-        jumpHref: '/machine/equipment',
-        jumpLabel: '打开机械设备台账',
+        jumpHref: '/lifecycle/equipment',
+        jumpLabel: '进入全周期·机械设备台账',
         _evidence: makeEvidence({
           sources: ['machine_equipment', 'machine_key_archives'],
           recordCount: equips.length + archives.length,
@@ -644,11 +648,51 @@ export async function runQueryDomainData(params: {
           status: p.complianceStatus,
           tone: p.complianceStatus === '已达标' ? 'ok' : 'warn',
         })),
-        jumpHref: '/blacksoil/parcels',
+        jumpHref: '/environment/parcels',
         jumpLabel: '查看地块与遥感影像对比',
         _evidence: makeEvidence({
           sources: ['blacksoil_parcels', 'blacksoil_issues'],
           recordCount: parcels.length + issues.length,
+        }),
+      };
+    }
+
+    case 'operations': {
+      const [contracts, pois, uavMedias, cams, boards, envStations] = await Promise.all([
+        db.select().from(opsReservedContracts).orderBy(asc(opsReservedContracts.sortOrder)),
+        db.select().from(poiObjects),
+        db.select().from(uavMediaAssets),
+        db.select().from(videoCameras),
+        db.select().from(publishBoards),
+        db.select().from(envMonitoringStations),
+      ]);
+      return {
+        cardType: 'domain_data',
+        domain: 'operations',
+        domainLabel: '运营预留模块（建管运一体）',
+        scopeLabel: '全线建设期继承底座',
+        summary:
+          '【零虚构运营数据声明】当前处于建设期向运营期衔接阶段，「养护管理」与「机电运维」仅预留模块入口、继承底座与北龙建养对接接口，不虚构任何运营病害、养护作业或机电报修业务数据。',
+        kpis: [
+          { label: '继承路线/结构物', value: `146.8km / ${pois.length}处`, tone: 'info' },
+          { label: '继承巡检影像', value: `${uavMedias.length} 份`, tone: 'ok' },
+          { label: '沿线机电底座', value: `${cams.length}路视频 / ${boards.length}板 / ${envStations.length}测站`, tone: 'info' },
+          { label: '运营病害/报修数据', value: '— (未接入·不虚构)', tone: 'warn' },
+        ],
+        rows: contracts.slice(0, 6).map((c) => ({
+          id: c.id,
+          title: `${c.moduleKey === 'maintenance' ? '养护管理' : '机电运维'} · ${c.slotTitle}`,
+          meta: `预留接口 ${c.endpointPath} · 继承 ${c.inheritedSources.join('、')}`,
+          status: c.partnerStatus,
+          tone: 'info',
+        })),
+        jumpHref: '/operations/maintenance',
+        jumpLabel: '查看 13 运营预留模块框架',
+        _evidence: makeEvidence({
+          sources: ['ops_reserved_contracts', 'poi_objects', 'uav_media_assets', 'video_cameras'],
+          recordCount: contracts.length,
+          coverage: 'unconnected',
+          missingNote: '运营期业务数据暂未接入，待与北龙对接运营需求并调研在运营/已交工项目后填充，严禁虚构运营记录。',
         }),
       };
     }
